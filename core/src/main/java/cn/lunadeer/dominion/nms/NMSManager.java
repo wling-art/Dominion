@@ -29,6 +29,7 @@ public class NMSManager {
 
     private FakeEntityFactory fakeEntityFactory;
     private NMSPacketSender packetSender;
+    private NMSContainerFactory containerFactory;
 
     private NMSManager() {
     }
@@ -71,6 +72,13 @@ public class NMSManager {
         return packetSender;
     }
 
+    /**
+     * Get the container factory for creating packet-based UIs.
+     */
+    public NMSContainerFactory getContainerFactory() {
+        return containerFactory;
+    }
+
     private void loadImplementations() {
         XVersionManager.ImplementationVersion version = XVersionManager.VERSION;
         if (version == null) {
@@ -100,6 +108,11 @@ public class NMSManager {
             Class<?> senderClass = Class.forName(nmsPackage + "NMSPacketSenderImpl");
             packetSender = (NMSPacketSender) senderClass.getDeclaredConstructor().newInstance();
             XLogger.debug("Loaded NMSPacketSender: {0}", senderClass.getName());
+
+            // Load NMSContainerFactory
+            Class<?> containerFactoryClass = Class.forName(nmsPackage + "NMSContainerFactoryImpl");
+            containerFactory = (NMSContainerFactory) containerFactoryClass.getDeclaredConstructor().newInstance();
+            XLogger.debug("Loaded NMSContainerFactory: {0}", containerFactoryClass.getName());
 
         } catch (ClassNotFoundException e) {
             throw new RuntimeException("NMS implementation not found for version " + version.name() + ": " + e.getMessage(), e);
