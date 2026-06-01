@@ -140,12 +140,7 @@ public class NMSContainerFactoryImpl implements NMSContainerFactory {
             java.lang.reflect.Method asVanilla = paperAdventure.getMethod("asVanilla", net.kyori.adventure.text.Component.class);
             return (Component) asVanilla.invoke(null, adventureComponent);
         } catch (Exception e) {
-            String json = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().serialize(adventureComponent);
-            Component result = Component.Serializer.fromJson(json);
-            if (result == null) {
-                result = Component.literal(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(adventureComponent));
-            }
-            return result;
+            return Component.literal(net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(adventureComponent));
         }
     }
 
