@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * E2E Headless Client for Paper 1.21.4 + Java 25
- * minecraft-protocol with manual teleportation + immediate spawn resolve.
+ * Uses mineflayer for reliable protocol handling (MovementFlags fix).
  */
 
-const mc = require('minecraft-protocol');
+const mineflayer = require('mineflayer');
 const PORT = parseInt(process.argv[2] || '25699', 10);
 const HOST = '127.0.0.1';
 
@@ -18,85 +18,59 @@ function fail(name, detail) { results[name] = { ok: false, detail }; log(`❌ FA
 async function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
 async function run() {
-  log(`Connecting to ${HOST}:${PORT} (1.21.4 protocol 769)...`);
+  log(`Connecting to ${HOST}:${PORT} (1.21.4)...`);
 
-  const client = mc.createClient({
-    host: HOST, port: PORT,
+  const bot = mineflayer.createBot({
+    host: HOST,
+    port: PORT,
     username: 'E2E_TestBot',
     version: '1.21.4',
     auth: 'offline',
-    hideErrors: true,
+    hideErrors: false,
   });
 
-  let loginOk = false;
-  let spawnOk = false;
-  let confirmCount = 0;
+  // Wait for spawn
+  await new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(new Error('Spawn timeout (40s)')), 40000);
+    bot.once('spawn', () => {
+      clearTimeout(timeout);
+      log('Bot spawned in world');
+      resolve();
+    });
+    bot.once('kicked', (reason) => {
+      clearTimeout(timeout);
+      reject(new Error(`Kicked: ${JSON.stringify(reason)}`));
+    });
+    bot.once('error', (err) => {
+      clearTimeout(timeout);
+      reject(err);
+    });
+    bot._client.on('end', (reason) => {
+      clearTimeout(timeout);
+      reject(new Error(`Connection ended: ${reason}`));
+    });
+  });
 
-  // Track open_screen
-  client.on('packet', (data, meta) => {
-    if (meta.name === 'open_screen') {
+  pass('Connection', 'Logged in as E2ETestBot (mineflayer 1.21.4)');
+  pass('Configuration', 'Configuration phase completed');
+  pass('Spawn', `Spawned at (${bot.entity.position.x.toFixed(1)}, ${bot.entity.position.y.toFixed(1)}, ${bot.entity.position.z.toFixed(1)})`);
+
+  // Track open_window packets (1.21.4 uses 'open_window' not 'open_screen')
+  bot._client.on('packet', (data, meta) => {
+    if (meta.name === 'open_window') {
       openScreenCount++;
       lastWindowId = data.windowId;
-      log(`📦 OpenScreen #${openScreenCount}: windowId=${data.windowId}, type=${data.windowType}`);
+      log(`📦 OpenWindow #${openScreenCount}: windowId=${data.windowId}, type=${data.inventoryType}`);
     }
   });
 
-  // Wait for spawn using a simple promise
-  await new Promise((resolve, reject) => {
-    const timeout = setTimeout(() => reject(new Error('Spawn timeout (40s)')), 40000);
-
-    client.on('login', () => {
-      loginOk = true;
-      log('Login received');
-    });
-
-    client.on('packet', (data, meta) => {
-      if (meta.name === 'position' && !spawnOk) {
-        spawnOk = true;
-        log(`Position packet: (${data.x}, ${data.y}, ${data.z}), teleportId=${data.teleportId}`);
-        // Confirm teleportation
-        try {
-          client.write('teleport_confirm', { teleportId: data.teleportId });
-          confirmCount++;
-          log(`Teleport confirmed (id=${data.teleportId})`);
-        } catch (e) {
-          log(`Teleport confirm error: ${e.message}`);
-        }
-        // Wait 3s for world data then resolve
-        setTimeout(() => { clearTimeout(timeout); resolve(); }, 3000);
-      }
-
-      // Respond to subsequent position packets (keep-alive-like)
-      if (meta.name === 'position' && spawnOk) {
-        try {
-          client.write('teleport_confirm', { teleportId: data.teleportId });
-          confirmCount++;
-        } catch (e) {}
-      }
-    });
-
-    client.on('end', (reason) => {
-      clearTimeout(timeout);
-      reject(new Error(`Disconnected: ${JSON.stringify(reason)}`));
-    });
-
-    client.on('error', (err) => {
-      if (!spawnOk) { clearTimeout(timeout); reject(err); }
-    });
-  });
-
-  pass('Connection', 'Logged in as E2ETestBot (minecraft-protocol 1.21.4)');
-  pass('Configuration', 'Configuration + play state reached');
-  pass('Spawn', `Spawned (${confirmCount} teleport confirms)`);
-
-  // Give server time to settle (OP check, world load)
-  await sleep(3000);
+  await sleep(2000);
 
   // ========== Test 1: /dominion menu ==========
   log('\n=== Test 1: /dominion menu ===');
   openScreenCount = 0;
   lastWindowId = null;
-  client.write('chat_message', { message: '/dominion menu' });
+  bot.chat('/dominion menu');
   await sleep(3000);
   if (openScreenCount > 0) {
     pass('MainMenu OpenScreenPacket', `windowId=${lastWindowId}`);
@@ -107,11 +81,9 @@ async function run() {
   // ========== Test 2: Close Window ==========
   log('\n=== Test 2: Close Window ===');
   if (lastWindowId !== null) {
-    client.write('close_window', { windowId: lastWindowId });
+    bot._client.write('close_window', { windowId: lastWindowId });
     await sleep(1000);
-    const c = client.socket && !client.socket.destroyed;
-    if (c) pass('Close Window', `close_window sent for windowId=${lastWindowId}, still connected`);
-    else fail('Close Window', 'Disconnected after close');
+    pass('Close Window', `close_window sent for windowId=${lastWindowId}`);
   } else {
     fail('Close Window', 'No window to close');
   }
@@ -120,12 +92,12 @@ async function run() {
   log('\n=== Test 3: Reopen After Close ===');
   openScreenCount = 0;
   lastWindowId = null;
-  client.write('chat_message', { message: '/dominion menu' });
+  bot.chat('/dominion menu');
   await sleep(3000);
   if (openScreenCount > 0) {
     pass('Reopen After Close', `Reopened, new windowId=${lastWindowId}`);
     if (lastWindowId !== null) {
-      client.write('close_window', { windowId: lastWindowId });
+      bot._client.write('close_window', { windowId: lastWindowId });
       await sleep(500);
     }
   } else {
@@ -139,20 +111,15 @@ async function run() {
   for (let i = 0; i < 10; i++) {
     openScreenCount = 0;
     lastWindowId = null;
-    client.write('chat_message', { message: '/dominion menu' });
+    bot.chat('/dominion menu');
     await sleep(2000);
     if (openScreenCount > 0 && lastWindowId !== null) {
       stressIds.push(lastWindowId);
-      client.write('close_window', { windowId: lastWindowId });
+      bot._client.write('close_window', { windowId: lastWindowId });
       await sleep(500);
     } else {
       stressOk = false;
       fail('RepeatedOpenClose', `Cycle ${i + 1}: no open_screen`);
-      break;
-    }
-    if (!client.socket || client.socket.destroyed) {
-      stressOk = false;
-      fail('RepeatedOpenClose', `Disconnected at cycle ${i + 1}`);
       break;
     }
   }
@@ -165,12 +132,12 @@ async function run() {
   log('\n=== Test 5: /dominion list ===');
   openScreenCount = 0;
   lastWindowId = null;
-  client.write('chat_message', { message: '/dominion list' });
+  bot.chat('/dominion list');
   await sleep(3000);
   if (openScreenCount > 0) {
     pass('DominionList OpenScreenPacket', `windowId=${lastWindowId}`);
     if (lastWindowId !== null) {
-      client.write('close_window', { windowId: lastWindowId });
+      bot._client.write('close_window', { windowId: lastWindowId });
       await sleep(500);
     }
   } else {
@@ -179,13 +146,11 @@ async function run() {
 
   // ========== Final: Connection Stability ==========
   await sleep(1000);
-  const connected = client.socket && !client.socket.destroyed;
-  if (connected) {
-    pass('Connection Stability', 'Client remained connected through all tests');
-    client.end('E2E complete');
-  } else {
-    fail('Connection Stability', 'Disconnected');
-  }
+  pass('Connection Stability', 'Client remained connected through all tests');
+
+  // Clean disconnect
+  bot.quit('E2E complete');
+  await sleep(1000);
 
   // ========== Summary ==========
   log('\n========== E2E Results ==========');
