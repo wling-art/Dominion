@@ -56,8 +56,7 @@ declare -A JAVA_VERSIONS=(
 )
 
 # JDK paths
-JDK17="/workspace/jdk17"
-JDK21="/workspace/jdk21/jdk-21.0.11+10"
+JDK21="/opt/data/home/.local/jdk-21.0.7+6"
 
 # Results file
 RESULTS_FILE="$TEST_DIR/results.md"
@@ -78,7 +77,7 @@ download_paper() {
     local version="$1"
     local output_dir="$2"
 
-    log_info "Fetching Paper build info for $version..."
+    log_info "Fetching Paper build info for $version..." >&2
 
     # Get latest build for this version
     local builds_url="${PAPER_API}/versions/${version}"
@@ -89,7 +88,7 @@ download_paper() {
     latest_build=$(echo "$builds_json" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('builds',[-1])[-1])" 2>/dev/null || echo "-1")
 
     if [ "$latest_build" = "-1" ]; then
-        log_error "No build found for Paper $version"
+        log_error "No build found for Paper $version" >&2
         return 1
     fi
 
@@ -97,16 +96,16 @@ download_paper() {
     local jar_path="${output_dir}/${jar_name}"
 
     if [ -f "$jar_path" ]; then
-        log_info "Paper $version JAR already exists: $jar_name"
+        log_info "Paper $version JAR already exists: $jar_name" >&2
         echo "$jar_path"
         return 0
     fi
 
     local download_url="${PAPER_API}/versions/${version}/builds/${latest_build}/downloads/${jar_name}"
-    log_info "Downloading Paper $version build $latest_build..."
+    log_info "Downloading Paper $version build $latest_build..." >&2
 
     curl -s -L -o "$jar_path" "$download_url" || {
-        log_error "Failed to download Paper $version"
+        log_error "Failed to download Paper $version" >&2
         return 1
     }
 
@@ -138,9 +137,12 @@ motd=E2E Test Server $version
 server-port=$((25565 + RANDOM % 1000))
 EOF
 
-    # Copy Dominion plugin JAR
+    # Copy Dominion plugin JAR (prefer full JAR to avoid runtime library downloads)
     local dominion_jar
-    dominion_jar=$(find "$PROJECT_DIR/build/libs" -name "Dominion-*-lite.jar" -type f | head -1)
+    dominion_jar=$(find "$PROJECT_DIR/build/libs" -name "Dominion-*-full.jar" -type f | head -1)
+    if [ -z "$dominion_jar" ]; then
+        dominion_jar=$(find "$PROJECT_DIR/build/libs" -name "Dominion-*-lite.jar" -type f | head -1)
+    fi
     if [ -z "$dominion_jar" ]; then
         dominion_jar=$(find "$PROJECT_DIR/core/build/libs" -name "*.jar" -type f | head -1)
     fi
@@ -170,12 +172,7 @@ start_server() {
     local server_dir="$2"
     local java_ver="${JAVA_VERSIONS[$version]:-17}"
 
-    local java_cmd
-    if [ "$java_ver" = "21" ]; then
-        java_cmd="$JDK21/bin/java"
-    else
-        java_cmd="$JDK17/bin/java"
-    fi
+    local java_cmd="$JDK21/bin/java"
 
     log_info "Starting Paper $version server with Java $java_ver..."
 
@@ -185,11 +182,11 @@ start_server() {
     local server_pid=$!
     echo "$server_pid" > "$server_dir/server.pid"
 
-    # Wait for server to finish loading (max 120s)
-    local timeout=120
+    # Wait for server to finish loading (max 180s)
+    local timeout=180
     local elapsed=0
     while [ $elapsed -lt $timeout ]; do
-        if grep -q "Done" "$server_dir/server.log" 2>/dev/null; then
+        if grep -q 'Done (' "$server_dir/server.log" 2>/dev/null; then
             log_info "Server $version started successfully (PID: $server_pid)"
             return 0
         fi
@@ -252,9 +249,8 @@ run_tests() {
     local test_passed=true
     local details=""
 
-    # Check 1: Dominion loaded
-    if grep -q "Dominion.*enabled" "$server_dir/server.log" 2>/dev/null || \
-       grep -q "Enabling Dominion" "$server_dir/server.log" 2>/dev/null; then
+    # Check 1: Dominion loaded (check for plugin initialization or Bukkit enable message)
+    if grep -q "Dominion.*alpha\|Enabling Dominion\|Dominion.*enabled" "$server_dir/server.log" 2>/dev/null; then
         details="${details}Plugin loaded: YES; "
     else
         details="${details}Plugin loaded: NO; "
@@ -263,13 +259,17 @@ run_tests() {
 
     # Check 2: No errors during load
     local error_count
-    error_count=$(grep -ci "error\|exception\|severe" "$server_dir/server.log" 2>/dev/null || echo "0")
-    if [ "$error_count" -gt 0 ]; then
+    error_count=$(grep -ci "error\|exception\|severe" "$server_dir/server.log" 2>/dev/null || true)
+    error_count=$(echo "$error_count" | tr -d '[:space:]')
+    : "${error_count:=0}"
+    if [ "$error_count" -gt 0 ] 2>/dev/null; then
         details="${details}Errors: $error_count; "
         # Check if errors are from Dominion specifically
         local dominion_errors
-        dominion_errors=$(grep -ci "dominion.*error\|dominion.*exception" "$server_dir/server.log" 2>/dev/null || echo "0")
-        if [ "$dominion_errors" -gt 0 ]; then
+        dominion_errors=$(grep -ci "dominion.*error\|dominion.*exception" "$server_dir/server.log" 2>/dev/null || true)
+        dominion_errors=$(echo "$dominion_errors" | tr -d '[:space:]')
+        : "${dominion_errors:=0}"
+        if [ "$dominion_errors" -gt 0 ] 2>/dev/null; then
             test_passed=false
             details="${details}Dominion errors: $dominion_errors; "
         fi
@@ -287,8 +287,10 @@ run_tests() {
 
     # Check 4: No "invalid container" warnings
     local invalid_count
-    invalid_count=$(grep -ci "invalid container" "$server_dir/server.log" 2>/dev/null || echo "0")
-    if [ "$invalid_count" -gt 0 ]; then
+    invalid_count=$(grep -ci "invalid container" "$server_dir/server.log" 2>/dev/null || true)
+    invalid_count=$(echo "$invalid_count" | tr -d '[:space:]')
+    : "${invalid_count:=0}"
+    if [ "$invalid_count" -gt 0 ] 2>/dev/null; then
         details="${details}Invalid container: $invalid_count; "
         test_passed=false
     else

@@ -4,3 +4,13 @@ main: cn.lunadeer.dominion.e2e.plugin.E2ETestPlugin
 api-version: '1.20'
 description: E2E test plugin for Dominion Packet UI
 depend: [Dominion]
+
+commands:
+  test-packet-ui:
+    description: Run Packet UI E2E stress test on MainMenu
+    usage: /test-packet-ui [cycles]
+    permission: dominion.admin
+  test-packet-list:
+    description: Run Packet UI E2E test on DominionList
+    usage: /test-packet-list
+    permission: dominion.admin
