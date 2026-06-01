@@ -1,0 +1,6 @@
+name: Dominion-E2E-Test
+version: '1.0.0'
+main: cn.lunadeer.dominion.e2e.plugin.E2ETestPlugin
+api-version: '1.20'
+description: E2E test plugin for Dominion Packet UI
+depend: [Dominion]
