@@ -171,32 +171,32 @@ public class CopyMenu extends AbstractUI {
 
         view.setButton(ChestUserInterface.copyMenuCui.backButton.getSymbol(),
                 PacketButton.of(ChestUserInterface.copyMenuCui.backButton, type -> {
-DominionManage.show(player, toDominionName, "1");
-})
+                    DominionManage.show(player, toDominionName, "1");
+                })
         );
 
         view.setButton(ChestUserInterface.copyMenuCui.envCopyButton.getSymbol(),
                 PacketButton.of(ChestUserInterface.copyMenuCui.envCopyButton, type -> {
-DominionCopy.show(player, toDominionName, DominionCopy.CopyType.ENVIRONMENT, "1");
-})
+                    DominionCopy.show(player, toDominionName, DominionCopy.CopyType.ENVIRONMENT, "1");
+                })
         );
 
         view.setButton(ChestUserInterface.copyMenuCui.guestCopyButton.getSymbol(),
                 PacketButton.of(ChestUserInterface.copyMenuCui.guestCopyButton, type -> {
-DominionCopy.show(player, toDominionName, DominionCopy.CopyType.GUEST, "1");
-})
+                    DominionCopy.show(player, toDominionName, DominionCopy.CopyType.GUEST, "1");
+                })
         );
 
         view.setButton(ChestUserInterface.copyMenuCui.memberCopyButton.getSymbol(),
                 PacketButton.of(ChestUserInterface.copyMenuCui.memberCopyButton, type -> {
-DominionCopy.show(player, toDominionName, DominionCopy.CopyType.MEMBER, "1");
-})
+                    DominionCopy.show(player, toDominionName, DominionCopy.CopyType.MEMBER, "1");
+                })
         );
 
         view.setButton(ChestUserInterface.copyMenuCui.groupCopyButton.getSymbol(),
                 PacketButton.of(ChestUserInterface.copyMenuCui.groupCopyButton, type -> {
-DominionCopy.show(player, toDominionName, DominionCopy.CopyType.GROUP, "1");
-})
+                    DominionCopy.show(player, toDominionName, DominionCopy.CopyType.GROUP, "1");
+                })
         );
 
         view.open();

@@ -290,16 +290,28 @@ public class MainMenu extends AbstractUI {
         );
 
         if (!Configuration.groupTitle.enable) {
-            ChestUserInterface.mainMenuCui.titleButton.lore = ChestUserInterface.mainMenuCui.statusDisabledLore;
+            ButtonConfiguration disabledTitleBtn = ButtonConfiguration.createMaterial(
+                    ChestUserInterface.mainMenuCui.titleButton.getSymbol(),
+                    Material.valueOf(ChestUserInterface.mainMenuCui.titleButton.material),
+                    ChestUserInterface.mainMenuCui.titleButton.name,
+                    ChestUserInterface.mainMenuCui.statusDisabledLore
+            );
+            view.setButton(disabledTitleBtn.getSymbol(),
+                    PacketButton.of(disabledTitleBtn, type -> {
+                        if (Configuration.groupTitle.enable) {
+                            TitleList.show(player, "1");
+                        }
+                    })
+            );
+        } else {
+            view.setButton(ChestUserInterface.mainMenuCui.titleButton.getSymbol(),
+                    PacketButton.of(ChestUserInterface.mainMenuCui.titleButton, type -> {
+                        if (Configuration.groupTitle.enable) {
+                            TitleList.show(player, "1");
+                        }
+                    })
+            );
         }
-
-        view.setButton(ChestUserInterface.mainMenuCui.titleButton.getSymbol(),
-                PacketButton.of(ChestUserInterface.mainMenuCui.titleButton, type -> {
-                    if (Configuration.groupTitle.enable) {
-                        TitleList.show(player, "1");
-                    }
-                })
-        );
 
         view.setButton(ChestUserInterface.mainMenuCui.templateButton.getSymbol(),
                 PacketButton.of(ChestUserInterface.mainMenuCui.templateButton, type -> {
@@ -308,16 +320,28 @@ public class MainMenu extends AbstractUI {
         );
 
         if (!Configuration.residenceMigration) {
-            ChestUserInterface.mainMenuCui.migrateButton.lore = ChestUserInterface.mainMenuCui.statusDisabledLore;
+            ButtonConfiguration disabledMigrateBtn = ButtonConfiguration.createMaterial(
+                    ChestUserInterface.mainMenuCui.migrateButton.getSymbol(),
+                    Material.valueOf(ChestUserInterface.mainMenuCui.migrateButton.material),
+                    ChestUserInterface.mainMenuCui.migrateButton.name,
+                    ChestUserInterface.mainMenuCui.statusDisabledLore
+            );
+            view.setButton(disabledMigrateBtn.getSymbol(),
+                    PacketButton.of(disabledMigrateBtn, type -> {
+                        if (Configuration.residenceMigration) {
+                            MigrateList.show(player, "1");
+                        }
+                    })
+            );
+        } else {
+            view.setButton(ChestUserInterface.mainMenuCui.migrateButton.getSymbol(),
+                    PacketButton.of(ChestUserInterface.mainMenuCui.migrateButton, type -> {
+                        if (Configuration.residenceMigration) {
+                            MigrateList.show(player, "1");
+                        }
+                    })
+            );
         }
-
-        view.setButton(ChestUserInterface.mainMenuCui.migrateButton.getSymbol(),
-                PacketButton.of(ChestUserInterface.mainMenuCui.migrateButton, type -> {
-                    if (Configuration.residenceMigration) {
-                        MigrateList.show(player, "1");
-                    }
-                })
-        );
 
         if (player.hasPermission(adminPermission)) {
             view.setButton(ChestUserInterface.mainMenuCui.allButton.getSymbol(),

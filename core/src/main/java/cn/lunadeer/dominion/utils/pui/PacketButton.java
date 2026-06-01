@@ -55,7 +55,7 @@ public abstract class PacketButton {
     private final char symbol;
     private String displayName;
     private List<String> lore;
-    private final ItemStack item;
+    private volatile ItemStack item;
 
     /**
      * Constructs a PacketButton from a ButtonConfiguration.
@@ -70,10 +70,11 @@ public abstract class PacketButton {
                 // Handle PLAYER_HEAD with B64 or URL
                 this.item = new ItemStack(Material.PLAYER_HEAD);
                 Scheduler.runTaskAsync(() -> {
-                    SkullMeta meta = (SkullMeta) this.item.getItemMeta();
-                    PlayerProfile profile = Bukkit.createPlayerProfile(UUID.randomUUID(), null);
-                    PlayerTextures textures = profile.getTextures();
                     try {
+                        ItemStack skullItem = new ItemStack(Material.PLAYER_HEAD);
+                        SkullMeta meta = (SkullMeta) skullItem.getItemMeta();
+                        PlayerProfile profile = Bukkit.createPlayerProfile(UUID.randomUUID(), null);
+                        PlayerTextures textures = profile.getTextures();
                         if (parts[1].equalsIgnoreCase("B64")) {
                             String textureDecoded = new String(Base64.getDecoder().decode(parts[2]));
                             JSONObject json = (JSONObject) new JSONParser().parse(textureDecoded);
@@ -94,12 +95,13 @@ public abstract class PacketButton {
                             throw new IllegalArgumentException("Invalid PLAYER_HEAD texture type: " + parts[1] +
                                     ". Expected 'B64' or 'URL' or 'NAME'.");
                         }
+                        profile.setTextures(textures);
+                        meta.setOwnerProfile(profile);
+                        skullItem.setItemMeta(meta);
+                        this.item = skullItem; // volatile atomic swap
                     } catch (Exception e) {
                         XLogger.debug("Failed to parse texture data: {0} {1}", parts[2], e.getMessage());
                     }
-                    profile.setTextures(textures);
-                    meta.setOwnerProfile(profile);
-                    this.item.setItemMeta(meta);
                 });
             } else {
                 throw new IllegalArgumentException("Invalid material type: " + config.material);

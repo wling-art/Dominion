@@ -250,7 +250,7 @@ public class DominionList extends AbstractUI {
                 }
             });
             btn = btn.setDisplayNameArgs(dominion.getName());
-            btn = btn.setLoreArgs(List.of(dominion.getOwnerDTO().getLastKnownName()));
+            btn = btn.setLoreArgs(dominion.getOwnerDTO().getLastKnownName());
             view.addItem(btn);
         }
 

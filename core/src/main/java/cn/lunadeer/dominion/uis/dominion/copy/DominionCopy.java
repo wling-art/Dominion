@@ -191,21 +191,21 @@ public class DominionCopy extends AbstractUI {
             );
 
             view.addItem(PacketButton.of(itemConfig, type -> {
-switch (copyType) {
-                        case ENVIRONMENT -> CopyCommand.copyEnvironment(player, fromDominion.getName(), toDominionName);
-                        case GUEST -> CopyCommand.copyGuest(player, fromDominion.getName(), toDominionName);
-                        case MEMBER -> CopyCommand.copyMember(player, fromDominion.getName(), toDominionName);
-                        case GROUP -> CopyCommand.copyGroup(player, fromDominion.getName(), toDominionName);
+                switch (copyType) {
+                    case ENVIRONMENT -> CopyCommand.copyEnvironment(player, fromDominion.getName(), toDominionName);
+                    case GUEST -> CopyCommand.copyGuest(player, fromDominion.getName(), toDominionName);
+                    case MEMBER -> CopyCommand.copyMember(player, fromDominion.getName(), toDominionName);
+                    case GROUP -> CopyCommand.copyGroup(player, fromDominion.getName(), toDominionName);
                     }
-                    // Close the inventory after copying
-                    player.closeInventory();
-}));
+                // Close the inventory after copying
+                player.closeInventory();
+            }));
         }
 
         view.setButton(ChestUserInterface.dominionCopyCui.backButton.getSymbol(),
                 PacketButton.of(ChestUserInterface.dominionCopyCui.backButton, type -> {
-CopyMenu.show(player, toDominionName, "1");
-})
+                    CopyMenu.show(player, toDominionName, "1");
+                })
         );
 
         view.open();

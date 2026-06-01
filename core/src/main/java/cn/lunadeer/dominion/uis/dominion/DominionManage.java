@@ -363,14 +363,14 @@ public class DominionManage extends AbstractUI {
 
         view.setButton(ChestUserInterface.dominionManageCui.backButton.getSymbol(),
                 PacketButton.of(ChestUserInterface.dominionManageCui.backButton, type -> {
-DominionList.show(player, "1");
-})
+                    DominionList.show(player, "1");
+                })
         );
 
         view.setButton(ChestUserInterface.dominionManageCui.dominionInfoButton.getSymbol(),
                 PacketButton.of(ChestUserInterface.dominionManageCui.dominionInfoButton, type -> {
-SetSize.show(player, dominion.getName());
-}).setLoreArgs(
+                    SetSize.show(player, dominion.getName());
+                }).setLoreArgs(
                         dominion.getCuboid().xLength() + " x " + dominion.getCuboid().yLength() + " x " + dominion.getCuboid().zLength(),
                         dominion.getCuboid().y1() + " ~ " + dominion.getCuboid().y2(),
                         dominion.getCuboid().getSquare(),
@@ -382,53 +382,53 @@ SetSize.show(player, dominion.getName());
                 ));
 
         view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.envSettingButton, type -> {
-EnvFlags.show(player, dominion.getName(), "1");
-}));
+                EnvFlags.show(player, dominion.getName(), "1");
+            }));
 
         view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.guestSettingButton, type -> {
-GuestFlags.show(player, dominion.getName(), "1");
-}));
+                GuestFlags.show(player, dominion.getName(), "1");
+            }));
 
         view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.memberListButton, type -> {
-MemberList.show(player, dominion.getName(), "1");
-}));
+                MemberList.show(player, dominion.getName(), "1");
+            }));
 
         view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.groupListButton, type -> {
-GroupList.show(player, dominion.getName(), "1");
-}));
+                GroupList.show(player, dominion.getName(), "1");
+            }));
 
         view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.setTpButton, type -> {
-DominionOperateCommand.setTp(player, dominion.getName());
-}));
+                DominionOperateCommand.setTp(player, dominion.getName());
+            }));
 
         view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.renameButton, type -> {
-RenameDominionInputter.createOn(player, dominion.getName());
+                RenameDominionInputter.createOn(player, dominion.getName());
                 view.close();
-}));
+            }));
 
         view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.enterMessageButton, type -> {
-EditMessageInputter.createEnterOn(player, dominion.getName());
+                EditMessageInputter.createEnterOn(player, dominion.getName());
                 view.close();
-}));
+            }));
 
         view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.leaveMessageButton, type -> {
-EditMessageInputter.createLeaveOn(player, dominion.getName());
+                EditMessageInputter.createLeaveOn(player, dominion.getName());
                 view.close();
-}));
+            }));
 
         view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.setMapColorButton, type -> {
-SetMapColorInputter.createOn(player, dominion.getName());
+                SetMapColorInputter.createOn(player, dominion.getName());
                 view.close();
-}));
+            }));
 
         view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.copyMenuButton, type -> {
-CopyMenu.show(player, dominion.getName(), "1");
-}));
+                CopyMenu.show(player, dominion.getName(), "1");
+            }));
 
         view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.deleteButton, type -> {
-DominionOperateCommand.delete(player, dominion.getName(), "");
+                DominionOperateCommand.delete(player, dominion.getName(), "");
                 view.close();
-}));
+            }));
 
         // glow for owner
         PriFlag flag = Flags.GLOW;
@@ -443,9 +443,9 @@ DominionOperateCommand.delete(player, dominion.getName(), "");
                 flagLore
         );
         view.addItem(PacketButton.of(btnConfig, type -> {
-DominionOperateCommand.setOwnerGlow(player, dominion.getName(), String.valueOf(!dominion.getOwnerGlow()));
-                        showCUI(player, args);
-}));
+                DominionOperateCommand.setOwnerGlow(player, dominion.getName(), String.valueOf(!dominion.getOwnerGlow()));
+                showCUI(player, args);
+            }));
 
         view.open();
     }

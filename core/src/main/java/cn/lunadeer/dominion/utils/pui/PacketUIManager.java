@@ -2,16 +2,15 @@ package cn.lunadeer.dominion.utils.pui;
 
 import cn.lunadeer.dominion.utils.XLogger;
 import org.bukkit.entity.Player;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.inventory.InventoryCloseEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Manager for packet-based UI system.
@@ -31,8 +30,8 @@ public class PacketUIManager implements Listener {
 
     private static PacketUIManager instance;
 
-    private final Map<UUID, PacketChestView> openViews = new HashMap<>();
-    private final Map<UUID, Integer> windowIdCounters = new HashMap<>();
+    private final Map<UUID, PacketChestView> openViews = new ConcurrentHashMap<>();
+    private final Map<UUID, Integer> windowIdCounters = new ConcurrentHashMap<>();
 
     /**
      * Gets the singleton instance.
@@ -151,21 +150,4 @@ public class PacketUIManager implements Listener {
         windowIdCounters.remove(player.getUniqueId());
     }
 
-    /**
-     * Handles Bukkit's InventoryCloseEvent.
-     * <p>
-     * If a player has an open packet view and closes their inventory via ESC,
-     * this ensures the view state is cleaned up and the close packet is sent
-     * to properly terminate the client-side container.
-     */
-    @EventHandler
-    public void onInventoryClose(InventoryCloseEvent event) {
-        if (!(event.getPlayer() instanceof Player player)) return;
-        PacketChestView view = openViews.get(player.getUniqueId());
-        if (view != null && view.isOpen()) {
-            // Player closed via ESC — clean up the packet view
-            XLogger.debug("Player {0} closed inventory with open PacketChestView, cleaning up", player.getName());
-            view.close();
-        }
-    }
 }

@@ -3,6 +3,7 @@ package cn.lunadeer.dominion.utils.pui;
 import cn.lunadeer.dominion.nms.NMSContainerFactory;
 import cn.lunadeer.dominion.nms.NMSManager;
 import cn.lunadeer.dominion.nms.NMSPacketSender;
+import cn.lunadeer.dominion.nms.PacketClickHandler;
 import cn.lunadeer.dominion.utils.ColorParser;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.XLogger;
@@ -213,8 +214,18 @@ public class PacketChestView {
             List<ItemStack> items = buildItemList();
             sender.sendPacket(player, factory.createContainerSetContentPacket(windowId, items));
 
-            // 5. Register click handler
-            factory.registerClickHandler(player, this::handleClick);
+            // 5. Register click handler (with onClose for proper cleanup)
+            factory.registerClickHandler(player, new PacketClickHandler() {
+                @Override
+                public void onClick(int windowId, int slot, int button, int mode) {
+                    handleClick(windowId, slot, button, mode);
+                }
+
+                @Override
+                public void onClose(int windowId) {
+                    handleClose(windowId);
+                }
+            });
 
             isOpen = true;
             PacketUIManager.getInstance().register(this);
