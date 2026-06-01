@@ -15,9 +15,9 @@ import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.command.CommandManager;
 import cn.lunadeer.dominion.utils.command.SecondaryCommand;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
-import cn.lunadeer.dominion.utils.scui.ChestView;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
 import cn.lunadeer.dominion.utils.stui.ViewStyles;
@@ -30,7 +30,6 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.List;
 
@@ -268,7 +267,8 @@ public class MainMenu extends AbstractUI {
 
     @Override
     protected void showCUI(Player player, String... args) {
-        ChestView view = ChestUserInterfaceManager.getInstance().getViewOf(player).setTitle(ChestUserInterface.mainMenuCui.title);
+        PacketChestView view = PacketUIManager.getInstance().getView(player)
+                .setTitle(ChestUserInterface.mainMenuCui.title);
 
         if (player.hasPermission(adminPermission)) {
             view.setLayout(ChestUserInterface.mainMenuCui.adminLayout);
@@ -277,22 +277,16 @@ public class MainMenu extends AbstractUI {
         }
 
         view.setButton(ChestUserInterface.mainMenuCui.createButton.getSymbol(),
-                new ChestButton(ChestUserInterface.mainMenuCui.createButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        CreateDominionInputter.createOn(player);
-                        view.close();
-                    }
-                }
+                PacketButton.of(ChestUserInterface.mainMenuCui.createButton, type -> {
+                    CreateDominionInputter.createOn(player);
+                    view.close();
+                })
         );
 
         view.setButton(ChestUserInterface.mainMenuCui.listButton.getSymbol(),
-                new ChestButton(ChestUserInterface.mainMenuCui.listButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        DominionList.show(player, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.mainMenuCui.listButton, type -> {
+                    DominionList.show(player, "1");
+                })
         );
 
         if (!Configuration.groupTitle.enable) {
@@ -300,23 +294,17 @@ public class MainMenu extends AbstractUI {
         }
 
         view.setButton(ChestUserInterface.mainMenuCui.titleButton.getSymbol(),
-                new ChestButton(ChestUserInterface.mainMenuCui.titleButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        if (Configuration.groupTitle.enable) {
-                            TitleList.show(player, "1");
-                        }
+                PacketButton.of(ChestUserInterface.mainMenuCui.titleButton, type -> {
+                    if (Configuration.groupTitle.enable) {
+                        TitleList.show(player, "1");
                     }
-                }
+                })
         );
 
         view.setButton(ChestUserInterface.mainMenuCui.templateButton.getSymbol(),
-                new ChestButton(ChestUserInterface.mainMenuCui.templateButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        TemplateList.show(player, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.mainMenuCui.templateButton, type -> {
+                    TemplateList.show(player, "1");
+                })
         );
 
         if (!Configuration.residenceMigration) {
@@ -324,44 +312,35 @@ public class MainMenu extends AbstractUI {
         }
 
         view.setButton(ChestUserInterface.mainMenuCui.migrateButton.getSymbol(),
-                new ChestButton(ChestUserInterface.mainMenuCui.migrateButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        if (Configuration.residenceMigration) {
-                            MigrateList.show(player, "1");
-                        }
+                PacketButton.of(ChestUserInterface.mainMenuCui.migrateButton, type -> {
+                    if (Configuration.residenceMigration) {
+                        MigrateList.show(player, "1");
                     }
-                }
+                })
         );
 
         if (player.hasPermission(adminPermission)) {
             view.setButton(ChestUserInterface.mainMenuCui.allButton.getSymbol(),
-                    new ChestButton(ChestUserInterface.mainMenuCui.allButton) {
-                        @Override
-                        public void onClick(ClickType type) {
-                            AllDominion.show(player, "1");
-                        }
-                    }
+                    PacketButton.of(ChestUserInterface.mainMenuCui.allButton, type -> {
+                        AllDominion.show(player, "1");
+                    })
             );
         }
 
         view.setButton(ChestUserInterface.mainMenuCui.switchTuiButton.getSymbol(),
-                new ChestButton(ChestUserInterface.mainMenuCui.switchTuiButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        try {
-                            PlayerDTO p = CacheManager.instance.getPlayer(player.getUniqueId());
-                            if (p == null) {
-                                throw new IllegalStateException("Player data not found in cache.");
-                            }
-                            p.setUiPreference(PlayerDTO.UI_TYPE.TUI);
-                            view.close();
-                            MainMenu.show(player, "1");
-                        } catch (Exception e) {
-                            Notification.error(player, TextUserInterface.menuTuiText.failToSwitchMessage, "TUI", e.getMessage());
+                PacketButton.of(ChestUserInterface.mainMenuCui.switchTuiButton, type -> {
+                    try {
+                        PlayerDTO p = CacheManager.instance.getPlayer(player.getUniqueId());
+                        if (p == null) {
+                            throw new IllegalStateException("Player data not found in cache.");
                         }
+                        p.setUiPreference(PlayerDTO.UI_TYPE.TUI);
+                        view.close();
+                        MainMenu.show(player, "1");
+                    } catch (Exception e) {
+                        Notification.error(player, TextUserInterface.menuTuiText.failToSwitchMessage, "TUI", e.getMessage());
                     }
-                }
+                })
         );
 
         view.open();
