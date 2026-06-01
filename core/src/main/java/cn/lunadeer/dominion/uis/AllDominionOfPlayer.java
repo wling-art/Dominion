@@ -13,9 +13,9 @@ import cn.lunadeer.dominion.uis.dominion.DominionManage;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.command.SecondaryCommand;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestListView;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestListView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
 import cn.lunadeer.dominion.utils.stui.components.Line;
@@ -23,7 +23,6 @@ import cn.lunadeer.dominion.utils.stui.components.buttons.ListViewButton;
 import org.apache.commons.lang3.tuple.Triple;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.List;
 
@@ -98,25 +97,22 @@ public class AllDominionOfPlayer extends AbstractUI {
     @Override
     protected void showCUI(Player player, String... args) {
         PlayerDTO playerDTO = Converts.toPlayerDTO(args[0]);
-        ChestListView view = ChestUserInterfaceManager.getInstance().getListViewOf(player);
+        PacketChestListView view = PacketUIManager.getInstance().getListView(player);
         view.setTitle(ChestUserInterface.allDominionOfPlayerCui.title);
         view.applyListConfiguration(ChestUserInterface.allDominionOfPlayerCui.listConfiguration, toIntegrity(args[1]));
 
         List<DominionDTO> dominions = DominionAPI.getInstance().getAllDominionsOfPlayer(playerDTO.getUuid());
         for (DominionDTO dominion : dominions) {
-            ChestButton btn = new ChestButton(ChestUserInterface.allDominionCui.dominionItemButton) {
-                @Override
-                public void onClick(ClickType type) {
-                    if (type.isLeftClick()) {
+            PacketButton btn = PacketButton.of(ChestUserInterface.allDominionCui.dominionItemButton, type -> {
+if (type.isLeftClick()) {
                         DominionManage.show(player, dominion.getName(), "1");
                     } else if (type.isRightClick()) {
                         teleportToDominion(player, dominion);
                     }
-                }
-            };
+});
             btn = btn.setDisplayNameArgs(dominion.getName());
             btn = btn.setLoreArgs(List.of(dominion.getOwnerDTO().getLastKnownName()));
-            view = view.addItem(btn);
+            view.addItem(btn);
         }
 
         view.open();

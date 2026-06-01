@@ -6,7 +6,6 @@ import cn.lunadeer.dominion.nms.NMSPacketSender;
 import cn.lunadeer.dominion.utils.ColorParser;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.XLogger;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
@@ -323,9 +322,7 @@ public class PacketChestView {
      * Builds a single button's ItemStack with compatibility tags.
      */
     protected ItemStack buildItem(PacketButton button) {
-        ItemStack item = button.build(player);
-        // Attach tag for old system compatibility
-        return ChestUserInterfaceManager.attachTag(player.getUniqueId(), item);
+        return button.build(player);
     }
 
     /**

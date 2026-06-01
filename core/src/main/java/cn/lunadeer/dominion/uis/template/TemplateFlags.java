@@ -12,9 +12,9 @@ import cn.lunadeer.dominion.uis.AbstractUI;
 import cn.lunadeer.dominion.uis.MainMenu;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestListView;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestListView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
@@ -25,7 +25,6 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.List;
 
@@ -179,36 +178,27 @@ public class TemplateFlags extends AbstractUI {
             return;
         }
 
-        ChestListView view = ChestUserInterfaceManager.getInstance().getListViewOf(player);
+        PacketChestListView view = PacketUIManager.getInstance().getListView(player);
         view.setTitle(formatString(ChestUserInterface.templateSettingCui.title, templateName));
         view.applyListConfiguration(ChestUserInterface.templateSettingCui.listConfiguration, toIntegrity(pageStr));
 
         view.setButton(ChestUserInterface.templateSettingCui.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.templateSettingCui.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        TemplateList.show(player, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.templateSettingCui.backButton, type -> {
+TemplateList.show(player, "1");
+})
         );
 
         view.setButton(ChestUserInterface.templateSettingCui.deleteButton.getSymbol(),
-                new ChestButton(ChestUserInterface.templateSettingCui.deleteButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        TemplateCommand.deleteTemplate(player, templateName, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.templateSettingCui.deleteButton, type -> {
+TemplateCommand.deleteTemplate(player, templateName, "1");
+})
         );
 
         view.setButton(ChestUserInterface.templateSettingCui.renameButton.getSymbol(),
-                new ChestButton(ChestUserInterface.templateSettingCui.renameButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        RenameTemplateInputter.createOn(player, templateName, "1");
+                PacketButton.of(ChestUserInterface.templateSettingCui.renameButton, type -> {
+RenameTemplateInputter.createOn(player, templateName, "1");
                         view.close();
-                    }
-                }
+})
         );
 
         for (int i = 0; i < Flags.getAllPriFlags().size(); i++) {
@@ -224,12 +214,9 @@ public class TemplateFlags extends AbstractUI {
                     flagName,
                     flagLore
             );
-            view.addItem(new ChestButton(btnConfig) {
-                @Override
-                public void onClick(ClickType type) {
-                    TemplateCommand.setTemplateFlag(player, templateName, flag.getFlagName(), String.valueOf(!template.getFlagValue(flag)), page.toString());
-                }
-            });
+            view.addItem(PacketButton.of(btnConfig, type -> {
+TemplateCommand.setTemplateFlag(player, templateName, flag.getFlagName(), String.valueOf(!template.getFlagValue(flag)), page.toString());
+}));
         }
 
         view.open();

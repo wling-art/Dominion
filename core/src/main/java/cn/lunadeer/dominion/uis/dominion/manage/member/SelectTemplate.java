@@ -6,9 +6,9 @@ import cn.lunadeer.dominion.configuration.uis.TextUserInterface;
 import cn.lunadeer.dominion.doos.TemplateDOO;
 import cn.lunadeer.dominion.uis.AbstractUI;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestListView;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestListView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
@@ -19,7 +19,6 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.List;
 
@@ -129,28 +128,22 @@ public class SelectTemplate extends AbstractUI {
         String dominionName = args[0];
         String playerName = args[1];
 
-        ChestListView view = ChestUserInterfaceManager.getInstance().getListViewOf(player);
+        PacketChestListView view = PacketUIManager.getInstance().getListView(player);
         view.setTitle(formatString(ChestUserInterface.selectTemplateCui.title, playerName));
         view.applyListConfiguration(ChestUserInterface.selectTemplateCui.listConfiguration, toIntegrity(args[2]));
 
         view.setButton(ChestUserInterface.selectTemplateCui.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.selectTemplateCui.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        MemberFlags.show(player, dominionName, playerName, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.selectTemplateCui.backButton, type -> {
+MemberFlags.show(player, dominionName, playerName, "1");
+})
         );
 
         List<TemplateDOO> templates = TemplateDOO.selectAll(player.getUniqueId());
         for (TemplateDOO template : templates) {
-            ChestButton templateChest = new ChestButton(ChestUserInterface.selectTemplateCui.templateButton) {
-                @Override
-                public void onClick(ClickType type) {
-                    TemplateCommand.memberApplyTemplate(player, dominionName, playerName, template.getName());
+            PacketButton templateChest = PacketButton.of(ChestUserInterface.selectTemplateCui.templateButton, type -> {
+TemplateCommand.memberApplyTemplate(player, dominionName, playerName, template.getName());
                     MemberFlags.show(player, dominionName, playerName, "1");
-                }
-            }.setDisplayNameArgs(template.getName()).setLoreArgs(playerName, template.getName());
+}).setDisplayNameArgs(template.getName()).setLoreArgs(playerName, template.getName());
             view.addItem(templateChest);
         }
 

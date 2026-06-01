@@ -10,9 +10,9 @@ import cn.lunadeer.dominion.doos.PlayerDOO;
 import cn.lunadeer.dominion.inputters.SearchPlayerInputter;
 import cn.lunadeer.dominion.uis.AbstractUI;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestListView;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestListView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
@@ -22,7 +22,6 @@ import cn.lunadeer.dominion.utils.stui.components.buttons.ListViewButton;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.List;
 import java.util.UUID;
@@ -143,27 +142,21 @@ public class SelectPlayer extends AbstractUI {
         DominionDTO dominion = toDominionDTO(dominionName);
         assertDominionAdmin(player, dominion);
 
-        ChestListView view = ChestUserInterfaceManager.getInstance().getListViewOf(player);
+        PacketChestListView view = PacketUIManager.getInstance().getListView(player);
         view.setTitle(formatString(ChestUserInterface.selectPlayerCui.title, dominion.getName()));
         view.applyListConfiguration(ChestUserInterface.selectPlayerCui.listConfiguration, toIntegrity(args[1]));
 
         view.setButton(ChestUserInterface.selectPlayerCui.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.selectPlayerCui.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        MemberList.show(player, dominionName, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.selectPlayerCui.backButton, type -> {
+MemberList.show(player, dominionName, "1");
+})
         );
 
         view.setButton(ChestUserInterface.selectPlayerCui.searchButton.getSymbol(),
-                new ChestButton(ChestUserInterface.selectPlayerCui.searchButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        SearchPlayerInputter.createOn(player, dominionName);
+                PacketButton.of(ChestUserInterface.selectPlayerCui.searchButton, type -> {
+SearchPlayerInputter.createOn(player, dominionName);
                         view.close();
-                    }
-                }
+})
         );
 
         List<PlayerDTO> players = PlayerDOO.all();
@@ -179,12 +172,9 @@ public class SelectPlayer extends AbstractUI {
                     ChestUserInterface.selectPlayerCui.playerButtonLore
             );
 
-            ChestButton playerChest = new ChestButton(playerButtonConfig) {
-                @Override
-                public void onClick(ClickType type) {
-                    MemberCommand.addMember(player, dominionName, p.getLastKnownName());
-                }
-            }.setDisplayNameArgs(p.getLastKnownName()).setLoreArgs(p.getLastKnownName());
+            PacketButton playerChest = PacketButton.of(playerButtonConfig, type -> {
+MemberCommand.addMember(player, dominionName, p.getLastKnownName());
+}).setDisplayNameArgs(p.getLastKnownName()).setLoreArgs(p.getLastKnownName());
             view.addItem(playerChest);
         }
 

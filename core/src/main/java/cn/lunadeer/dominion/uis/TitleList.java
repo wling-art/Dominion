@@ -12,9 +12,9 @@ import cn.lunadeer.dominion.misc.CommandArguments;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.command.SecondaryCommand;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestListView;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestListView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
@@ -25,7 +25,6 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.List;
 
@@ -180,7 +179,7 @@ public class TitleList extends AbstractUI {
 
     @Override
     protected void showCUI(Player player, String... args) throws Exception {
-        ChestListView view = ChestUserInterfaceManager.getInstance().getListViewOf(player);
+        PacketChestListView view = PacketUIManager.getInstance().getListView(player);
         view.setTitle(ChestUserInterface.titleListCui.title);
         view.applyListConfiguration(ChestUserInterface.titleListCui.listConfiguration, toIntegrity(args[0], 1));
 
@@ -203,30 +202,24 @@ public class TitleList extends AbstractUI {
             }
 
             boolean isActive = using != null && using.getId().equals(group.getId());
-            ChestButton btn = new ChestButton(isActive ?
+            PacketButton btn = PacketButton.of(isActive ?
                     ChestUserInterface.titleListCui.activeTitleItemButton :
-                    ChestUserInterface.titleListCui.titleItemButton) {
-                @Override
-                public void onClick(ClickType type) {
-                    if (isActive) {
+                    ChestUserInterface.titleListCui.titleItemButton, type -> {
+if (isActive) {
                         GroupTitleCommand.useTitle(player, "-1", args[0]);
                     } else {
                         GroupTitleCommand.useTitle(player, group.getId().toString(), args[0]);
                     }
-                }
-            };
+});
             btn = btn.setDisplayNameArgs(group.getNamePlain());
             btn = btn.setLoreArgs(dominion.getName());
-            view = view.addItem(btn);
+            view.addItem(btn);
         }
 
         view.setButton(ChestUserInterface.titleListCui.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.titleListCui.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        MainMenu.show(player, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.titleListCui.backButton, type -> {
+MainMenu.show(player, "1");
+})
         );
 
         view.open();

@@ -12,9 +12,9 @@ import cn.lunadeer.dominion.uis.dominion.DominionList;
 import cn.lunadeer.dominion.uis.dominion.DominionManage;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
-import cn.lunadeer.dominion.utils.scui.ChestView;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
+import cn.lunadeer.dominion.utils.pui.PacketChestView;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
 import cn.lunadeer.dominion.utils.stui.components.Line;
@@ -22,7 +22,6 @@ import cn.lunadeer.dominion.utils.stui.components.buttons.ListViewButton;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.Arrays;
 import java.util.List;
@@ -273,35 +272,32 @@ public class SetSize extends AbstractUI {
         DominionDTO dominion = toDominionDTO(dominionName);
         assertDominionOwner(player, dominion);
 
-        ChestView view = createCUIView(player, dominion);
+        PacketChestView view = createCUIView(player, dominion);
         setupCUIButtons(view, player, dominion);
         view.open();
     }
 
-    private ChestView createCUIView(Player player, DominionDTO dominion) {
-        ChestView view = ChestUserInterfaceManager.getInstance().getViewOf(player);
+    private PacketChestView createCUIView(Player player, DominionDTO dominion) {
+        PacketChestView view = PacketUIManager.getInstance().getView(player);
         view.setTitle(formatString(ChestUserInterface.setSizeCui.title, dominion.getName()));
         view.setLayout(ChestUserInterface.setSizeCui.layout);
         return view;
     }
 
-    private void setupCUIButtons(ChestView view, Player player, DominionDTO dominion) {
+    private void setupCUIButtons(PacketChestView view, Player player, DominionDTO dominion) {
         setupBackButton(view, player, dominion);
         setupDirectionButtons(view, player, dominion);
     }
 
-    private void setupBackButton(ChestView view, Player player, DominionDTO dominion) {
+    private void setupBackButton(PacketChestView view, Player player, DominionDTO dominion) {
         view.setButton(ChestUserInterface.setSizeCui.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.setSizeCui.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        DominionManage.show(player, dominion.getName(), "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.setSizeCui.backButton, type -> {
+DominionManage.show(player, dominion.getName(), "1");
+})
         );
     }
 
-    private void setupDirectionButtons(ChestView view, Player player, DominionDTO dominion) {
+    private void setupDirectionButtons(PacketChestView view, Player player, DominionDTO dominion) {
         // Expand buttons
         setupExpandButton(view, player, dominion, ChestUserInterface.setSizeCui.addNorthButton, DominionReSizeEvent.DIRECTION.NORTH);
         setupExpandButton(view, player, dominion, ChestUserInterface.setSizeCui.addSouthButton, DominionReSizeEvent.DIRECTION.SOUTH);
@@ -319,27 +315,21 @@ public class SetSize extends AbstractUI {
         setupContractButton(view, player, dominion, ChestUserInterface.setSizeCui.contractDownButton, DominionReSizeEvent.DIRECTION.DOWN);
     }
 
-    private void setupExpandButton(ChestView view, Player player, DominionDTO dominion, ButtonConfiguration buttonConfig, DominionReSizeEvent.DIRECTION direction) {
+    private void setupExpandButton(PacketChestView view, Player player, DominionDTO dominion, ButtonConfiguration buttonConfig, DominionReSizeEvent.DIRECTION direction) {
         view.setButton(buttonConfig.getSymbol(),
-                new ChestButton(buttonConfig) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        ResizeDominionInputter.createExpandOn(player, dominion.getName(), direction);
+                PacketButton.of(buttonConfig, type -> {
+ResizeDominionInputter.createExpandOn(player, dominion.getName(), direction);
                         view.close();
-                    }
-                }
+})
         );
     }
 
-    private void setupContractButton(ChestView view, Player player, DominionDTO dominion, ButtonConfiguration buttonConfig, DominionReSizeEvent.DIRECTION direction) {
+    private void setupContractButton(PacketChestView view, Player player, DominionDTO dominion, ButtonConfiguration buttonConfig, DominionReSizeEvent.DIRECTION direction) {
         view.setButton(buttonConfig.getSymbol(),
-                new ChestButton(buttonConfig) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        ResizeDominionInputter.createContractOn(player, dominion.getName(), direction);
+                PacketButton.of(buttonConfig, type -> {
+ResizeDominionInputter.createContractOn(player, dominion.getName(), direction);
                         view.close();
-                    }
-                }
+})
         );
     }
 

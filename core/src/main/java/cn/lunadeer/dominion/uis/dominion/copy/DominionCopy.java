@@ -9,9 +9,9 @@ import cn.lunadeer.dominion.configuration.uis.TextUserInterface;
 import cn.lunadeer.dominion.uis.AbstractUI;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestListView;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestListView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
@@ -22,7 +22,6 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.List;
 
@@ -176,7 +175,7 @@ public class DominionCopy extends AbstractUI {
         DominionDTO dominion = toDominionDTO(toDominionName);
         assertDominionAdmin(player, dominion);
 
-        ChestListView view = ChestUserInterfaceManager.getInstance().getListViewOf(player);
+        PacketChestListView view = PacketUIManager.getInstance().getListView(player);
         view.setTitle(ChestUserInterface.dominionCopyCui.title);
         view.applyListConfiguration(ChestUserInterface.dominionCopyCui.listConfiguration, page);
 
@@ -191,10 +190,8 @@ public class DominionCopy extends AbstractUI {
                     ChestUserInterface.dominionCopyCui.itemLore
             );
 
-            view.addItem(new ChestButton(itemConfig) {
-                @Override
-                public void onClick(ClickType type) {
-                    switch (copyType) {
+            view.addItem(PacketButton.of(itemConfig, type -> {
+switch (copyType) {
                         case ENVIRONMENT -> CopyCommand.copyEnvironment(player, fromDominion.getName(), toDominionName);
                         case GUEST -> CopyCommand.copyGuest(player, fromDominion.getName(), toDominionName);
                         case MEMBER -> CopyCommand.copyMember(player, fromDominion.getName(), toDominionName);
@@ -202,17 +199,13 @@ public class DominionCopy extends AbstractUI {
                     }
                     // Close the inventory after copying
                     player.closeInventory();
-                }
-            });
+}));
         }
 
         view.setButton(ChestUserInterface.dominionCopyCui.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.dominionCopyCui.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        CopyMenu.show(player, toDominionName, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.dominionCopyCui.backButton, type -> {
+CopyMenu.show(player, toDominionName, "1");
+})
         );
 
         view.open();

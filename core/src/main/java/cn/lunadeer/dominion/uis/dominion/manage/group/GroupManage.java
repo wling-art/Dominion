@@ -8,15 +8,14 @@ import cn.lunadeer.dominion.configuration.uis.ChestUserInterface;
 import cn.lunadeer.dominion.inputters.RenameGroupInputter;
 import cn.lunadeer.dominion.uis.AbstractUI;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestListView;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestListView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.List;
 
@@ -133,53 +132,38 @@ public class GroupManage extends AbstractUI {
         DominionDTO dominion = toDominionDTO(args[0]);
         assertDominionAdmin(player, dominion);
         GroupDTO group = toGroupDTO(dominion, args[1]);
-        ChestListView view = ChestUserInterfaceManager.getInstance().getListViewOf(player);
+        PacketChestListView view = PacketUIManager.getInstance().getListView(player);
         view.setTitle(formatString(ChestUserInterface.groupManageCUI.title, group.getNameColoredBukkit()));
         view.applyListConfiguration(ChestUserInterface.groupManageCUI.listConfiguration, toIntegrity(args[2]));
 
         view.setButton(ChestUserInterface.groupManageCUI.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.groupManageCUI.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        GroupList.show(player, args[0], "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.groupManageCUI.backButton, type -> {
+GroupList.show(player, args[0], "1");
+})
         );
 
         view.setButton(ChestUserInterface.groupManageCUI.groupFlagsButton.getSymbol(),
-                new ChestButton(ChestUserInterface.groupManageCUI.groupFlagsButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        GroupFlags.show(player, args[0], args[1], "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.groupManageCUI.groupFlagsButton, type -> {
+GroupFlags.show(player, args[0], args[1], "1");
+})
         );
 
         view.setButton(ChestUserInterface.groupManageCUI.renameGroupButton.getSymbol(),
-                new ChestButton(ChestUserInterface.groupManageCUI.renameGroupButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        RenameGroupInputter.createOn(player, args[0], args[1]);
+                PacketButton.of(ChestUserInterface.groupManageCUI.renameGroupButton, type -> {
+RenameGroupInputter.createOn(player, args[0], args[1]);
                         view.close();
-                    }
-                }
+})
         );
 
         view.setButton(ChestUserInterface.groupManageCUI.deleteGroupButton.getSymbol(),
-                new ChestButton(ChestUserInterface.groupManageCUI.deleteGroupButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        GroupCommand.deleteGroup(player, args[0], args[1], "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.groupManageCUI.deleteGroupButton, type -> {
+GroupCommand.deleteGroup(player, args[0], args[1], "1");
+})
         );
 
-        view.addItem(new ChestButton(ChestUserInterface.groupManageCUI.addMemberButton) {
-            @Override
-            public void onClick(ClickType type) {
-                SelectMember.show(player, dominion.getName(), group.getNamePlain(), "1", "1");
-            }
-        });
+        view.addItem(PacketButton.of(ChestUserInterface.groupManageCUI.addMemberButton, type -> {
+SelectMember.show(player, dominion.getName(), group.getNamePlain(), "1", "1");
+}));
 
         for (int i = 0; i < group.getMembers().size(); i++) {
             MemberDTO m = group.getMembers().get(i);
@@ -190,13 +174,10 @@ public class GroupManage extends AbstractUI {
                     m.getPlayer().getLastKnownName(),
                     ChestUserInterface.groupManageCUI.playerHeadItemLore
             );
-            view.addItem(new ChestButton(item) {
-                @Override
-                public void onClick(ClickType type) {
-                    GroupCommand.removeMember(player, dominion.getName(), group.getNamePlain(), m.getPlayer().getLastKnownName(), page.toString());
+            view.addItem(PacketButton.of(item, type -> {
+GroupCommand.removeMember(player, dominion.getName(), group.getNamePlain(), m.getPlayer().getLastKnownName(), page.toString());
                     GroupManage.show(player, dominion.getName(), group.getNamePlain(), page.toString());
-                }
-            });
+}));
         }
 
         view.open();

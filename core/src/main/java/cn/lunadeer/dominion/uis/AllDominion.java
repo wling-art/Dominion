@@ -10,9 +10,9 @@ import cn.lunadeer.dominion.uis.dominion.DominionManage;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.command.SecondaryCommand;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestListView;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestListView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
@@ -22,7 +22,6 @@ import org.apache.commons.lang3.tuple.Triple;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.List;
 
@@ -121,34 +120,28 @@ public class AllDominion extends AbstractUI {
 
     @Override
     protected void showCUI(Player player, String... args) {
-        ChestListView view = ChestUserInterfaceManager.getInstance().getListViewOf(player);
+        PacketChestListView view = PacketUIManager.getInstance().getListView(player);
         view.setTitle(ChestUserInterface.allDominionCui.title);
         view.applyListConfiguration(ChestUserInterface.allDominionCui.listConfiguration, toIntegrity(args[0]));
 
         List<DominionDTO> dominions = CacheManager.instance.getCache().getDominionCache().getAllDominions();
         for (DominionDTO dominion : dominions) {
-            ChestButton btn = new ChestButton(ChestUserInterface.allDominionCui.dominionItemButton) {
-                @Override
-                public void onClick(ClickType type) {
-                    if (type.isLeftClick()) {
+            PacketButton btn = PacketButton.of(ChestUserInterface.allDominionCui.dominionItemButton, type -> {
+if (type.isLeftClick()) {
                         DominionManage.show(player, dominion.getName(), "1");
                     } else if (type.isRightClick()) {
                         teleportToDominion(player, dominion);
                     }
-                }
-            };
+});
             btn = btn.setDisplayNameArgs(dominion.getName());
             btn = btn.setLoreArgs(List.of(dominion.getOwnerDTO().getLastKnownName()));
-            view = view.addItem(btn);
+            view.addItem(btn);
         }
 
         view.setButton(ChestUserInterface.allDominionCui.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.allDominionCui.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        MainMenu.show(player, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.allDominionCui.backButton, type -> {
+MainMenu.show(player, "1");
+})
         );
 
         view.open();

@@ -11,9 +11,9 @@ import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.ResMigration;
 import cn.lunadeer.dominion.utils.command.SecondaryCommand;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestListView;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestListView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
@@ -23,7 +23,6 @@ import org.apache.commons.lang3.tuple.Triple;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -187,7 +186,7 @@ public class MigrateList extends AbstractUI {
             return;
         }
 
-        ChestListView view = ChestUserInterfaceManager.getInstance().getListViewOf(player);
+        PacketChestListView view = PacketUIManager.getInstance().getListView(player);
         view.setTitle(ChestUserInterface.migrateListCui.title);
         view.applyListConfiguration(ChestUserInterface.migrateListCui.listConfiguration, toIntegrity(args[0], 1));
 
@@ -201,35 +200,26 @@ public class MigrateList extends AbstractUI {
 
         if (res_data != null) {
             for (ResMigration.ResidenceNode node : res_data) {
-                ChestButton btn = new ChestButton(ChestUserInterface.migrateListCui.residenceItemButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        MigrationCommand.migrate(player, node.name, args[0]);
-                    }
-                };
+                PacketButton btn = PacketButton.of(ChestUserInterface.migrateListCui.residenceItemButton, type -> {
+MigrationCommand.migrate(player, node.name, args[0]);
+});
                 btn = btn.setDisplayNameArgs(node.name);
-                view = view.addItem(btn);
+                view.addItem(btn);
             }
         }
 
         if (player.hasPermission(adminPermission)) {
             view.setButton(ChestUserInterface.migrateListCui.migrateAllButton.getSymbol(),
-                    new ChestButton(ChestUserInterface.migrateListCui.migrateAllButton) {
-                        @Override
-                        public void onClick(ClickType type) {
-                            MigrationCommand.migrateAll(player);
-                        }
-                    }
+                    PacketButton.of(ChestUserInterface.migrateListCui.migrateAllButton, type -> {
+MigrationCommand.migrateAll(player);
+})
             );
         }
 
         view.setButton(ChestUserInterface.migrateListCui.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.migrateListCui.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        MainMenu.show(player, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.migrateListCui.backButton, type -> {
+MainMenu.show(player, "1");
+})
         );
 
         view.open();

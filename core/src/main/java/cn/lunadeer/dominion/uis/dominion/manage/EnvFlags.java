@@ -15,9 +15,9 @@ import cn.lunadeer.dominion.uis.dominion.DominionManage;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.command.SecondaryCommand;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestListView;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestListView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
@@ -29,7 +29,6 @@ import org.apache.commons.lang3.tuple.Triple;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.List;
 
@@ -161,17 +160,14 @@ public class EnvFlags extends AbstractUI {
         DominionDTO dominion = toDominionDTO(args[0]);
         assertDominionAdmin(player, dominion);
 
-        ChestListView view = ChestUserInterfaceManager.getInstance().getListViewOf(player);
+        PacketChestListView view = PacketUIManager.getInstance().getListView(player);
         view.setTitle(formatString(ChestUserInterface.envSettingCui.title, dominion.getName()));
         view.applyListConfiguration(ChestUserInterface.envSettingCui.listConfiguration, toIntegrity(args[1]));
 
         view.setButton(ChestUserInterface.envSettingCui.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.envSettingCui.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        DominionManage.show(player, dominion.getName(), "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.envSettingCui.backButton, type -> {
+DominionManage.show(player, dominion.getName(), "1");
+})
         );
 
         for (int i = 0; i < Flags.getAllEnvFlagsEnable().size(); i++) {
@@ -187,12 +183,9 @@ public class EnvFlags extends AbstractUI {
                     flagName,
                     flagLore
             );
-            view.addItem(new ChestButton(btnConfig) {
-                @Override
-                public void onClick(ClickType type) {
-                    DominionFlagCommand.setEnv(player, dominion.getName(), flag.getFlagName(), String.valueOf(!dominion.getEnvFlagValue(flag)), page.toString());
-                }
-            });
+            view.addItem(PacketButton.of(btnConfig, type -> {
+DominionFlagCommand.setEnv(player, dominion.getName(), flag.getFlagName(), String.valueOf(!dominion.getEnvFlagValue(flag)), page.toString());
+}));
         }
 
         view.open();

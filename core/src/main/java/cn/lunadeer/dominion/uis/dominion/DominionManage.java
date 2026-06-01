@@ -25,9 +25,9 @@ import cn.lunadeer.dominion.uis.dominion.manage.member.MemberList;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.command.SecondaryCommand;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestListView;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestListView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
@@ -39,7 +39,6 @@ import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.List;
 
@@ -358,26 +357,20 @@ public class DominionManage extends AbstractUI {
         DominionDTO dominion = toDominionDTO(args[0]);
         assertDominionAdmin(player, dominion);
 
-        ChestListView view = ChestUserInterfaceManager.getInstance().getListViewOf(player);
+        PacketChestListView view = PacketUIManager.getInstance().getListView(player);
         view.setTitle(formatString(ChestUserInterface.dominionManageCui.title, dominion.getName()));
         view.applyListConfiguration(ChestUserInterface.dominionManageCui.listConfiguration, toIntegrity(args[1]));
 
         view.setButton(ChestUserInterface.dominionManageCui.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.dominionManageCui.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        DominionList.show(player, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.dominionManageCui.backButton, type -> {
+DominionList.show(player, "1");
+})
         );
 
         view.setButton(ChestUserInterface.dominionManageCui.dominionInfoButton.getSymbol(),
-                new ChestButton(ChestUserInterface.dominionManageCui.dominionInfoButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        SetSize.show(player, dominion.getName());
-                    }
-                }.setLoreArgs(
+                PacketButton.of(ChestUserInterface.dominionManageCui.dominionInfoButton, type -> {
+SetSize.show(player, dominion.getName());
+}).setLoreArgs(
                         dominion.getCuboid().xLength() + " x " + dominion.getCuboid().yLength() + " x " + dominion.getCuboid().zLength(),
                         dominion.getCuboid().y1() + " ~ " + dominion.getCuboid().y2(),
                         dominion.getCuboid().getSquare(),
@@ -388,87 +381,54 @@ public class DominionManage extends AbstractUI {
                                 dominion.getTpLocation().getBlockZ()
                 ));
 
-        view.addItem(new ChestButton(ChestUserInterface.dominionManageCui.envSettingButton) {
-            @Override
-            public void onClick(ClickType type) {
-                EnvFlags.show(player, dominion.getName(), "1");
-            }
-        });
+        view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.envSettingButton, type -> {
+EnvFlags.show(player, dominion.getName(), "1");
+}));
 
-        view.addItem(new ChestButton(ChestUserInterface.dominionManageCui.guestSettingButton) {
-            @Override
-            public void onClick(ClickType type) {
-                GuestFlags.show(player, dominion.getName(), "1");
-            }
-        });
+        view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.guestSettingButton, type -> {
+GuestFlags.show(player, dominion.getName(), "1");
+}));
 
-        view.addItem(new ChestButton(ChestUserInterface.dominionManageCui.memberListButton) {
-            @Override
-            public void onClick(ClickType type) {
-                MemberList.show(player, dominion.getName(), "1");
-            }
-        });
+        view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.memberListButton, type -> {
+MemberList.show(player, dominion.getName(), "1");
+}));
 
-        view.addItem(new ChestButton(ChestUserInterface.dominionManageCui.groupListButton) {
-            @Override
-            public void onClick(ClickType type) {
-                GroupList.show(player, dominion.getName(), "1");
-            }
-        });
+        view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.groupListButton, type -> {
+GroupList.show(player, dominion.getName(), "1");
+}));
 
-        view.addItem(new ChestButton(ChestUserInterface.dominionManageCui.setTpButton) {
-            @Override
-            public void onClick(ClickType type) {
-                DominionOperateCommand.setTp(player, dominion.getName());
-            }
-        });
+        view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.setTpButton, type -> {
+DominionOperateCommand.setTp(player, dominion.getName());
+}));
 
-        view.addItem(new ChestButton(ChestUserInterface.dominionManageCui.renameButton) {
-            @Override
-            public void onClick(ClickType type) {
-                RenameDominionInputter.createOn(player, dominion.getName());
+        view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.renameButton, type -> {
+RenameDominionInputter.createOn(player, dominion.getName());
                 view.close();
-            }
-        });
+}));
 
-        view.addItem(new ChestButton(ChestUserInterface.dominionManageCui.enterMessageButton) {
-            @Override
-            public void onClick(ClickType type) {
-                EditMessageInputter.createEnterOn(player, dominion.getName());
+        view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.enterMessageButton, type -> {
+EditMessageInputter.createEnterOn(player, dominion.getName());
                 view.close();
-            }
-        });
+}));
 
-        view.addItem(new ChestButton(ChestUserInterface.dominionManageCui.leaveMessageButton) {
-            @Override
-            public void onClick(ClickType type) {
-                EditMessageInputter.createLeaveOn(player, dominion.getName());
+        view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.leaveMessageButton, type -> {
+EditMessageInputter.createLeaveOn(player, dominion.getName());
                 view.close();
-            }
-        });
+}));
 
-        view.addItem(new ChestButton(ChestUserInterface.dominionManageCui.setMapColorButton) {
-            @Override
-            public void onClick(ClickType type) {
-                SetMapColorInputter.createOn(player, dominion.getName());
+        view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.setMapColorButton, type -> {
+SetMapColorInputter.createOn(player, dominion.getName());
                 view.close();
-            }
-        });
+}));
 
-        view.addItem(new ChestButton(ChestUserInterface.dominionManageCui.copyMenuButton) {
-            @Override
-            public void onClick(ClickType type) {
-                CopyMenu.show(player, dominion.getName(), "1");
-            }
-        });
+        view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.copyMenuButton, type -> {
+CopyMenu.show(player, dominion.getName(), "1");
+}));
 
-        view.addItem(new ChestButton(ChestUserInterface.dominionManageCui.deleteButton) {
-            @Override
-            public void onClick(ClickType type) {
-                DominionOperateCommand.delete(player, dominion.getName(), "");
+        view.addItem(PacketButton.of(ChestUserInterface.dominionManageCui.deleteButton, type -> {
+DominionOperateCommand.delete(player, dominion.getName(), "");
                 view.close();
-            }
-        });
+}));
 
         // glow for owner
         PriFlag flag = Flags.GLOW;
@@ -482,13 +442,10 @@ public class DominionManage extends AbstractUI {
                 flagName,
                 flagLore
         );
-        view.addItem(new ChestButton(btnConfig) {
-                @Override
-                public void onClick(ClickType type) {
-                        DominionOperateCommand.setOwnerGlow(player, dominion.getName(), String.valueOf(!dominion.getOwnerGlow()));
+        view.addItem(PacketButton.of(btnConfig, type -> {
+DominionOperateCommand.setOwnerGlow(player, dominion.getName(), String.valueOf(!dominion.getOwnerGlow()));
                         showCUI(player, args);
-                }
-        });
+}));
 
         view.open();
     }

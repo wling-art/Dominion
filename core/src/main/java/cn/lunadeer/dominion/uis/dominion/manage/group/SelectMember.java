@@ -8,9 +8,9 @@ import cn.lunadeer.dominion.configuration.uis.ChestUserInterface;
 import cn.lunadeer.dominion.configuration.uis.TextUserInterface;
 import cn.lunadeer.dominion.uis.AbstractUI;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestListView;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestListView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
@@ -20,7 +20,6 @@ import cn.lunadeer.dominion.utils.stui.components.buttons.ListViewButton;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -141,17 +140,14 @@ public class SelectMember extends AbstractUI {
         DominionDTO dominion = toDominionDTO(dominionName);
         assertDominionAdmin(player, dominion);
 
-        ChestListView view = ChestUserInterfaceManager.getInstance().getListViewOf(player);
+        PacketChestListView view = PacketUIManager.getInstance().getListView(player);
         view.setTitle(formatString(ChestUserInterface.selectMemberCui.title, groupName));
         view.applyListConfiguration(ChestUserInterface.selectMemberCui.listConfiguration, toIntegrity(args[3]));
 
         view.setButton(ChestUserInterface.selectMemberCui.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.selectMemberCui.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        GroupList.show(player, dominionName, backPageStr);
-                    }
-                }
+                PacketButton.of(ChestUserInterface.selectMemberCui.backButton, type -> {
+GroupList.show(player, dominionName, backPageStr);
+})
         );
 
         // get data from database directly because cache update may not be in time
@@ -169,13 +165,10 @@ public class SelectMember extends AbstractUI {
                     ChestUserInterface.selectMemberCui.memberItemLore
             );
 
-            ChestButton memberChest = new ChestButton(item) {
-                @Override
-                public void onClick(ClickType type) {
-                    GroupCommand.addMember(player, dominionName, groupName, p.getLastKnownName());
+            PacketButton memberChest = PacketButton.of(item, type -> {
+GroupCommand.addMember(player, dominionName, groupName, p.getLastKnownName());
                     GroupManage.show(player, dominionName, groupName, "1");
-                }
-            }.setDisplayNameArgs(p.getLastKnownName()).setLoreArgs(p.getLastKnownName());
+}).setDisplayNameArgs(p.getLastKnownName()).setLoreArgs(p.getLastKnownName());
             view.addItem(memberChest);
         }
 

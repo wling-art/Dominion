@@ -10,9 +10,9 @@ import cn.lunadeer.dominion.uis.dominion.DominionList;
 import cn.lunadeer.dominion.uis.dominion.DominionManage;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
-import cn.lunadeer.dominion.utils.scui.ChestView;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
+import cn.lunadeer.dominion.utils.pui.PacketChestView;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
 import cn.lunadeer.dominion.utils.stui.components.Line;
@@ -20,7 +20,6 @@ import cn.lunadeer.dominion.utils.stui.components.buttons.ListViewButton;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.List;
 
@@ -166,53 +165,38 @@ public class CopyMenu extends AbstractUI {
         DominionDTO dominion = toDominionDTO(toDominionName);
         assertDominionAdmin(player, dominion);
 
-        ChestView view = ChestUserInterfaceManager.getInstance().getViewOf(player);
+        PacketChestView view = PacketUIManager.getInstance().getView(player);
         view.setTitle(ChestUserInterface.copyMenuCui.title);
         view.setLayout(ChestUserInterface.copyMenuCui.layout);
 
         view.setButton(ChestUserInterface.copyMenuCui.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.copyMenuCui.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        DominionManage.show(player, toDominionName, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.copyMenuCui.backButton, type -> {
+DominionManage.show(player, toDominionName, "1");
+})
         );
 
         view.setButton(ChestUserInterface.copyMenuCui.envCopyButton.getSymbol(),
-                new ChestButton(ChestUserInterface.copyMenuCui.envCopyButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        DominionCopy.show(player, toDominionName, DominionCopy.CopyType.ENVIRONMENT, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.copyMenuCui.envCopyButton, type -> {
+DominionCopy.show(player, toDominionName, DominionCopy.CopyType.ENVIRONMENT, "1");
+})
         );
 
         view.setButton(ChestUserInterface.copyMenuCui.guestCopyButton.getSymbol(),
-                new ChestButton(ChestUserInterface.copyMenuCui.guestCopyButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        DominionCopy.show(player, toDominionName, DominionCopy.CopyType.GUEST, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.copyMenuCui.guestCopyButton, type -> {
+DominionCopy.show(player, toDominionName, DominionCopy.CopyType.GUEST, "1");
+})
         );
 
         view.setButton(ChestUserInterface.copyMenuCui.memberCopyButton.getSymbol(),
-                new ChestButton(ChestUserInterface.copyMenuCui.memberCopyButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        DominionCopy.show(player, toDominionName, DominionCopy.CopyType.MEMBER, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.copyMenuCui.memberCopyButton, type -> {
+DominionCopy.show(player, toDominionName, DominionCopy.CopyType.MEMBER, "1");
+})
         );
 
         view.setButton(ChestUserInterface.copyMenuCui.groupCopyButton.getSymbol(),
-                new ChestButton(ChestUserInterface.copyMenuCui.groupCopyButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        DominionCopy.show(player, toDominionName, DominionCopy.CopyType.GROUP, "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.copyMenuCui.groupCopyButton, type -> {
+DominionCopy.show(player, toDominionName, DominionCopy.CopyType.GROUP, "1");
+})
         );
 
         view.open();

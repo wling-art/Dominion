@@ -18,9 +18,9 @@ import cn.lunadeer.dominion.uis.dominion.DominionManage;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.command.SecondaryCommand;
 import cn.lunadeer.dominion.utils.configuration.ConfigurationPart;
-import cn.lunadeer.dominion.utils.scui.ChestButton;
-import cn.lunadeer.dominion.utils.scui.ChestListView;
-import cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager;
+import cn.lunadeer.dominion.utils.pui.PacketButton;
+import cn.lunadeer.dominion.utils.pui.PacketChestListView;
+import cn.lunadeer.dominion.utils.pui.PacketUIManager;
 import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import cn.lunadeer.dominion.utils.stui.ListView;
@@ -36,7 +36,6 @@ import org.apache.commons.lang3.tuple.Triple;
 import org.bukkit.Material;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -236,26 +235,20 @@ public class MemberList extends AbstractUI {
     protected void showCUI(Player player, String... args) throws Exception {
         DominionDTO dominion = toDominionDTO(args[0]);
         assertDominionAdmin(player, dominion);
-        ChestListView view = ChestUserInterfaceManager.getInstance().getListViewOf(player);
+        PacketChestListView view = PacketUIManager.getInstance().getListView(player);
         view.setTitle(formatString(ChestUserInterface.memberListCui.title, dominion.getName()));
         view.applyListConfiguration(ChestUserInterface.memberListCui.listConfiguration, toIntegrity(args[1]));
 
         view.setButton(ChestUserInterface.memberListCui.backButton.getSymbol(),
-                new ChestButton(ChestUserInterface.memberListCui.backButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        DominionManage.show(player, dominion.getName(), "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.memberListCui.backButton, type -> {
+DominionManage.show(player, dominion.getName(), "1");
+})
         );
 
         view.addItem(
-                new ChestButton(ChestUserInterface.memberListCui.addPlayerButton) {
-                    @Override
-                    public void onClick(ClickType type) {
-                        SelectPlayer.show(player, dominion.getName(), "1");
-                    }
-                }
+                PacketButton.of(ChestUserInterface.memberListCui.addPlayerButton, type -> {
+SelectPlayer.show(player, dominion.getName(), "1");
+})
         );
 
         // get data from database directly because cache update may not be in time
@@ -274,18 +267,15 @@ public class MemberList extends AbstractUI {
             } else if (!m.getFlagValue(Flags.MOVE)) {
                 status = ChestUserInterface.memberListCui.banMember;
             }
-            view.addItem(new ChestButton(item) {
-                @Override
-                public void onClick(ClickType type) {
-                    if (type.isLeftClick()) {
+            view.addItem(PacketButton.of(item, type -> {
+if (type.isLeftClick()) {
                         if (m.getGroupId() == -1) {
                             MemberFlags.show(player, dominion.getName(), m.getPlayer().getLastKnownName(), "1");
                         }
                     } else if (type.isRightClick()) {
                         MemberCommand.removeMember(player, dominion.getName(), m.getPlayer().getLastKnownName(), String.valueOf(view.getCurrentPage()));
                     }
-                }
-            }.setLoreArgs(status));
+}).setLoreArgs(status));
         }
 
         view.open();
