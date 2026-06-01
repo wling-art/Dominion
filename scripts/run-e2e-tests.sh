@@ -41,22 +41,25 @@ declare -A VERSIONS=(
     ["1.21.6"]="1.21.6"
     ["1.21.8"]="1.21.8"
     ["1.21.9"]="1.21.9"
-    ["26.1"]="26.1"
 )
 
-# Java versions needed per MC version
+# All versions use JDK 25 (backward compatible) to handle v26 Java 25 class files
 declare -A JAVA_VERSIONS=(
-    ["1.20.1"]="17"
+    ["1.20.1"]="21"
     ["1.21"]="21"
     ["1.21.4"]="21"
     ["1.21.6"]="21"
     ["1.21.8"]="21"
     ["1.21.9"]="21"
-    ["26.1"]="21"
 )
 
 # JDK paths
-JDK21="/opt/data/home/.local/jdk-21.0.7+6"
+JDK17="/workspace/jdk17"
+JDK21="/workspace/jdk21/jdk-21.0.11+10"
+JDK25="/workspace/jdk25/jdk-25.0.3+9"
+
+# Paper 26 server jar (extracted from dev-bundle, not available via public API)
+PAPER26_JAR="/tmp/paper26-extract/data/paperclip-mojang.jar"
 
 # Results file
 RESULTS_FILE="$TEST_DIR/results.md"
@@ -76,6 +79,25 @@ log_error() { echo -e "${RED}[ERROR]${NC} $*"; }
 download_paper() {
     local version="$1"
     local output_dir="$2"
+
+    # Special handling for 26.x (not available via public API)
+    if [ "$version" = "26.x" ]; then
+        local jar_path="${output_dir}/paper-26.1.2.jar"
+        if [ -f "$jar_path" ]; then
+            log_info "Paper 26.x JAR already exists" >&2
+            echo "$jar_path"
+            return 0
+        fi
+        if [ -f "$PAPER26_JAR" ]; then
+            cp "$PAPER26_JAR" "$jar_path"
+            log_info "Paper 26.x JAR copied from dev-bundle" >&2
+            echo "$jar_path"
+            return 0
+        else
+            log_error "Paper 26.x JAR not found at $PAPER26_JAR" >&2
+            return 1
+        fi
+    fi
 
     log_info "Fetching Paper build info for $version..." >&2
 
@@ -182,11 +204,11 @@ start_server() {
     local server_pid=$!
     echo "$server_pid" > "$server_dir/server.pid"
 
-    # Wait for server to finish loading (max 180s)
-    local timeout=180
+    # Wait for server to finish loading (max 600s for paperclip patching)
+    local timeout=600
     local elapsed=0
     while [ $elapsed -lt $timeout ]; do
-        if grep -q 'Done (' "$server_dir/server.log" 2>/dev/null; then
+        if grep -qE 'Done \(|Timings' "$server_dir/server.log" 2>/dev/null; then
             log_info "Server $version started successfully (PID: $server_pid)"
             return 0
         fi

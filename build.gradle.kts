@@ -31,7 +31,7 @@ group = "cn.lunadeer"
 version = "4.8.4-$suffixes"
 
 java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(17))
+    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
 }
 
 // utf-8
@@ -48,6 +48,8 @@ allprojects {
         mavenCentral()
         maven("https://oss.sonatype.org/content/groups/public")
         maven("https://repo.papermc.io/repository/maven-public/")
+        maven("https://repo.opencollab.dev/maven-releases/")
+        maven("https://repo.opencollab.dev/maven-snapshots/")
         maven("https://jitpack.io")
     }
 
@@ -104,7 +106,9 @@ dependencies {
     implementation(project("versions:v1_21_6"))
     implementation(project("versions:v1_21_8"))
     implementation(project("versions:v1_21_9"))
-    implementation(project(path = ":versions:v26", configuration = "shadowRuntimeElements"))
+    // v26 excluded: Java 25 class files (version 69) break PluginRemapper on Paper <26.
+    // For 26.x servers, uncomment: implementation(project(path = ":versions:v26", configuration = "shadowRuntimeElements"))
+    // implementation(project(path = ":versions:v26", configuration = "shadowRuntimeElements"))
 }
 
 // Reobfuscate all subproject JARs that have paperweight reobfJar task
