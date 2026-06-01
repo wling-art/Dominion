@@ -33,6 +33,9 @@ dependencies {
     testImplementation("org.mybatis:mybatis:3.5.16")
     testImplementation("com.zaxxer:HikariCP:6.2.1")
 
+    // E2E test: headless Minecraft client via MCProtocolLib (GeyserMC fork)
+    testImplementation("com.github.GeyserMC.MCProtocolLib:mcprotocollib:1.21.4-2")
+
     compileOnly("me.clip:placeholderapi:2.11.6")
     compileOnly("com.github.MilkBowl:VaultAPI:1.7")
     compileOnly("net.milkbowl.vault:VaultUnlockedAPI:2.16")
