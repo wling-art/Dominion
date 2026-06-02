@@ -299,6 +299,13 @@ public class PacketChestView {
             ClickType clickType = mapClickType(button, mode);
             btn.onClick(clickType);
         }
+        // Always refresh after click to acknowledge the click packet and restore
+        // client-side container state. This fixes two issues:
+        // 1. Clicks appearing unresponsive (client waits for server ack)
+        // 2. Items appearing takeable from the UI (cursor not cleared)
+        // The refresh() sends ContainerSetContentPacket with EMPTY carried item,
+        // which clears the cursor and resyncs the container state.
+        refresh();
     }
 
     /**
