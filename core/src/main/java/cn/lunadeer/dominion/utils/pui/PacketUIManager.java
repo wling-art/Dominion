@@ -15,8 +15,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Manager for packet-based UI system.
  * <p>
- * Handles windowId allocation (128-255 cyclic per player), view lifecycle
- * registration, and cleanup on player disconnect.
+ * Handles view lifecycle registration and cleanup on player disconnect.
+ * Uses Bukkit's real container API (via {@link PacketChestViewHolder}) so no
+ * windowId management or Netty handlers are needed.
  * <p>
  * Replaces {@link cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager}
  * for packet-based views.
@@ -31,7 +32,6 @@ public class PacketUIManager implements Listener {
     private static PacketUIManager instance;
 
     private final Map<UUID, PacketChestView> openViews = new ConcurrentHashMap<>();
-    private final Map<UUID, Integer> windowIdCounters = new ConcurrentHashMap<>();
 
     /**
      * Gets the singleton instance.
@@ -48,38 +48,22 @@ public class PacketUIManager implements Listener {
 
     /**
      * Creates and initializes the PacketUIManager.
-     * Registers Bukkit event listeners for player quit and inventory close.
+     * Registers Bukkit event listeners for player quit and the PacketUI event listener
+     * for inventory click/close handling.
      *
      * @param plugin the JavaPlugin instance
      */
     public PacketUIManager(JavaPlugin plugin) {
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
+        plugin.getServer().getPluginManager().registerEvents(new PacketUIEventListener(), plugin);
         instance = this;
         XLogger.debug("PacketUIManager initialized");
-    }
-
-    /**
-     * Allocates a window ID for a player in the range 128-255 (cyclic).
-     * <p>
-     * Window IDs >= 128 are used for packet UIs to avoid conflicts with
-     * real server-side container window IDs (which are typically < 128).
-     *
-     * @param player the player to allocate a window ID for
-     * @return the allocated window ID (128-255)
-     */
-    public int allocateWindowId(@NotNull Player player) {
-        UUID uuid = player.getUniqueId();
-        int id = windowIdCounters.getOrDefault(uuid, 127);
-        id = (id >= 255) ? 128 : id + 1;
-        windowIdCounters.put(uuid, id);
-        return id;
     }
 
     /**
      * Gets or creates a PacketChestView for a player.
      * <p>
      * If the player already has an open view, it is closed and a new one is created.
-     * This mirrors the behavior of {@link cn.lunadeer.dominion.utils.scui.ChestUserInterfaceManager#getViewOf(Player)}.
      *
      * @param player the player
      * @return a new PacketChestView
@@ -90,7 +74,7 @@ public class PacketUIManager implements Listener {
         if (existing != null) {
             existing.close();
         }
-        return new PacketChestView(player, allocateWindowId(player));
+        return new PacketChestView(player);
     }
 
     /**
@@ -101,7 +85,7 @@ public class PacketUIManager implements Listener {
      */
     @NotNull
     public PacketChestListView getListView(@NotNull Player player) {
-        return new PacketChestListView(player, allocateWindowId(player));
+        return new PacketChestListView(player);
     }
 
     /**
@@ -145,9 +129,9 @@ public class PacketUIManager implements Listener {
         PacketChestView view = openViews.get(player.getUniqueId());
         if (view != null) {
             XLogger.debug("Cleaning up PacketChestView for quitting player: {0}", player.getName());
-            view.close();
+            view.setOpen(false);
+            openViews.remove(player.getUniqueId());
         }
-        windowIdCounters.remove(player.getUniqueId());
     }
 
 }

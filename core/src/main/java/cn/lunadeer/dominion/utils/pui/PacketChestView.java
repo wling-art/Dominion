@@ -1,36 +1,34 @@
 package cn.lunadeer.dominion.utils.pui;
 
-import cn.lunadeer.dominion.nms.NMSContainerFactory;
-import cn.lunadeer.dominion.nms.NMSManager;
-import cn.lunadeer.dominion.nms.NMSPacketSender;
-import cn.lunadeer.dominion.nms.PacketClickHandler;
 import cn.lunadeer.dominion.utils.ColorParser;
 import cn.lunadeer.dominion.utils.Notification;
 import cn.lunadeer.dominion.utils.XLogger;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
-import org.bukkit.event.inventory.ClickType;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static cn.lunadeer.dominion.managers.HooksManager.setPlaceholder;
 
 /**
- * Packet-based chest view that uses NMS packets instead of Bukkit inventory.
+ * Packet-based chest view that uses Bukkit's real container API.
  * <p>
- * This eliminates server-side inventory allocation, reducing overhead for
- * large numbers of concurrent UIs. The client sees a real container, but all
- * interactions are intercepted at the Netty channel level.
+ * Instead of sending raw NMS packets and intercepting clicks at the Netty level,
+ * this uses Bukkit's {@link org.bukkit.inventory.InventoryHolder} system to create
+ * a real server-side container. This lets vanilla handlers manage all protocol details
+ * (ack, state sync, item slot protection).
  * <p>
- * Replaces {@link cn.lunadeer.dominion.utils.scui.ChestView}.
+ * Click and close events are handled by {@link PacketUIEventListener} via
+ * Bukkit's {@link org.bukkit.event.inventory.InventoryClickEvent} and
+ * {@link org.bukkit.event.inventory.InventoryCloseEvent}.
  */
 public class PacketChestView {
 
@@ -44,15 +42,14 @@ public class PacketChestView {
     }
 
     protected final Player player;
-    protected final int windowId;
     private String title;
     protected String layout = "";
     protected final Map<Integer, PacketButton> buttons = new HashMap<>();
+    protected PacketChestViewHolder holder;
     private boolean isOpen = false;
 
-    public PacketChestView(@NotNull Player player, int windowId) {
+    public PacketChestView(@NotNull Player player) {
         this.player = player;
-        this.windowId = windowId;
         this.title = "Default Title";
     }
 
@@ -186,46 +183,37 @@ public class PacketChestView {
         return this;
     }
 
-    // === Packet Operations ===
+    // === Container Operations (Bukkit Inventory API) ===
 
     /**
-     * Opens the view for the player by sending NMS packets.
+     * Opens the view for the player using a real Bukkit container.
      * <p>
-     * Sends OpenScreenPacket followed by ContainerSetContentPacket.
-     * Registers a click handler on the player's Netty channel.
+     * Creates a {@link PacketChestViewHolder} with a Bukkit Inventory,
+     * fills it with buttons, and opens it via {@code player.openInventory()}.
+     * The vanilla server handler manages all protocol details (ack, state sync).
      */
     public void open() {
-        NMSContainerFactory factory = NMSManager.instance().getContainerFactory();
-        NMSPacketSender sender = NMSManager.instance().getPacketSender();
-
         try {
-            // 1. Resolve container type from layout rows
-            NMSContainerFactory.ContainerType type = resolveContainerType();
-
-            // 2. Process title
+            int rows = layout.isEmpty() ? 6 : layout.length() / 9;
             String processedTitle = setPlaceholder(player, title);
             processedTitle = ColorParser.getBukkitType(processedTitle);
 
-            // 3. Send OpenScreenPacket
-            sender.sendPacket(player, factory.createOpenScreenPacket(windowId, type,
-                    net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(processedTitle)));
+            // Create real Bukkit container
+            holder = new PacketChestViewHolder(rows, processedTitle, this);
+            Inventory inv = holder.getInventory();
 
-            // 4. Build item list and send ContainerSetContentPacket
-            List<ItemStack> items = buildItemList();
-            sender.sendPacket(player, factory.createContainerSetContentPacket(windowId, items));
-
-            // 5. Register click handler (with onClose for proper cleanup)
-            factory.registerClickHandler(player, new PacketClickHandler() {
-                @Override
-                public void onClick(int windowId, int slot, int button, int mode) {
-                    handleClick(windowId, slot, button, mode);
+            // Fill items
+            for (int i = 0; i < inv.getSize(); i++) {
+                PacketButton btn = buttons.get(i);
+                if (btn != null) {
+                    inv.setItem(i, btn.build(player));
+                } else {
+                    inv.setItem(i, PLACEHOLDER_ITEM.clone());
                 }
+            }
 
-                @Override
-                public void onClose(int windowId) {
-                    handleClose(windowId);
-                }
-            });
+            // Open container — vanilla handler handles all protocol details
+            player.openInventory(holder.getInventory());
 
             isOpen = true;
             PacketUIManager.getInstance().register(this);
@@ -236,20 +224,24 @@ public class PacketChestView {
     }
 
     /**
-     * Refreshes the view without re-sending OpenScreenPacket (zero-flash).
-     * Only sends ContainerSetContentPacket to update items.
+     * Refreshes all items in the view.
+     * <p>
+     * Bukkit's {@code Inventory.setItem()} automatically syncs to the client.
+     * No manual NMS packet sending needed.
      */
     public void refresh() {
-        if (!isOpen) {
+        if (!isOpen || holder == null) {
             XLogger.debug("Cannot refresh closed PacketChestView for {0}", player.getName());
             return;
         }
-        try {
-            List<ItemStack> items = buildItemList();
-            NMSManager.instance().getPacketSender().sendPacket(player,
-                    NMSManager.instance().getContainerFactory().createContainerSetContentPacket(windowId, items));
-        } catch (Exception e) {
-            XLogger.error("Failed to refresh PacketChestView for {0}: {1}", player.getName(), e.getMessage());
+        Inventory inv = holder.getInventory();
+        for (int i = 0; i < inv.getSize(); i++) {
+            PacketButton btn = buttons.get(i);
+            if (btn != null) {
+                inv.setItem(i, btn.build(player));
+            } else {
+                inv.setItem(i, PLACEHOLDER_ITEM.clone());
+            }
         }
     }
 
@@ -259,26 +251,33 @@ public class PacketChestView {
      * @param slot   the slot index to update
      * @param button the new button (or null to clear)
      */
-    public void updateSlot(int slot, PacketButton button) {
+    public void updateSlot(int slot, @Nullable PacketButton button) {
         if (button != null) {
             buttons.put(slot, button);
         } else {
             buttons.remove(slot);
         }
-        ItemStack item = (button != null) ? buildItem(button) : PLACEHOLDER_ITEM.clone();
-        NMSManager.instance().getPacketSender().sendPacket(player,
-                NMSManager.instance().getContainerFactory().createContainerSetSlotPacket(windowId, slot, item));
+        if (holder != null) {
+            Inventory inv = holder.getInventory();
+            if (slot >= 0 && slot < inv.getSize()) {
+                inv.setItem(slot, button != null ? button.build(player) : PLACEHOLDER_ITEM.clone());
+            }
+        }
     }
 
     /**
-     * Closes the view by sending a close packet and cleaning up.
+     * Closes the view using the Bukkit API.
+     * <p>
+     * Only closes if the player's current top inventory is our holder,
+     * to avoid closing a different inventory that may have been opened in the meantime.
      */
     public void close() {
         if (!isOpen) return;
         try {
-            NMSManager.instance().getContainerFactory().unregisterClickHandler(player);
-            NMSManager.instance().getPacketSender().sendPacket(player,
-                    NMSManager.instance().getContainerFactory().createContainerClosePacket(windowId));
+            if (holder != null
+                    && player.getOpenInventory().getTopInventory().getHolder() == holder) {
+                player.closeInventory();
+            }
         } catch (Exception e) {
             XLogger.debug("Error closing PacketChestView: {0}", e.getMessage());
         }
@@ -289,36 +288,7 @@ public class PacketChestView {
     // === Internal Methods ===
 
     /**
-     * Handles click events from the Netty channel handler.
-     * Maps raw NMS click data to Bukkit ClickType and dispatches to the button.
-     */
-    protected void handleClick(int windowId, int slot, int button, int mode) {
-        if (windowId != this.windowId) return;
-        PacketButton btn = buttons.get(slot);
-        if (btn != null) {
-            ClickType clickType = mapClickType(button, mode);
-            btn.onClick(clickType);
-        }
-        // Always refresh after click to acknowledge the click packet and restore
-        // client-side container state. This fixes two issues:
-        // 1. Clicks appearing unresponsive (client waits for server ack)
-        // 2. Items appearing takeable from the UI (cursor not cleared)
-        // The refresh() sends ContainerSetContentPacket with EMPTY carried item,
-        // which clears the cursor and resyncs the container state.
-        refresh();
-    }
-
-    /**
-     * Handles close events from the Netty channel handler.
-     */
-    protected void handleClose(int windowId) {
-        if (windowId != this.windowId) return;
-        isOpen = false;
-        PacketUIManager.getInstance().unregister(player);
-    }
-
-    /**
-     * Builds the complete item list for ContainerSetContentPacket.
+     * Builds the complete item list for populating the inventory.
      * Fills slots according to layout, placing buttons where specified
      * and PLACEHOLDER_ITEM for empty slots.
      */
@@ -328,7 +298,7 @@ public class PacketChestView {
         for (int i = 0; i < totalSlots; i++) {
             PacketButton btn = buttons.get(i);
             if (btn != null) {
-                items.add(buildItem(btn));
+                items.add(btn.build(player));
             } else {
                 items.add(PLACEHOLDER_ITEM.clone());
             }
@@ -336,80 +306,23 @@ public class PacketChestView {
         return items;
     }
 
-    /**
-     * Builds a single button's ItemStack with compatibility tags.
-     */
-    protected ItemStack buildItem(PacketButton button) {
-        return button.build(player);
-    }
-
-    /**
-     * Resolves the NMS ContainerType from the layout row count.
-     */
-    protected NMSContainerFactory.ContainerType resolveContainerType() {
-        int rows = layout.isEmpty() ? 6 : layout.length() / 9;
-        switch (rows) {
-            case 1: return NMSContainerFactory.ContainerType.GENERIC_9x1;
-            case 2: return NMSContainerFactory.ContainerType.GENERIC_9x2;
-            case 3: return NMSContainerFactory.ContainerType.GENERIC_9x3;
-            case 4: return NMSContainerFactory.ContainerType.GENERIC_9x4;
-            case 5: return NMSContainerFactory.ContainerType.GENERIC_9x5;
-            case 6: return NMSContainerFactory.ContainerType.GENERIC_9x6;
-            default: return NMSContainerFactory.ContainerType.GENERIC_9x6;
-        }
-    }
-
-    /**
-     * Maps raw NMS click button+mode to Bukkit ClickType.
-     * <p>
-     * NMS mode mapping:
-     * 0=PICKUP, 1=QUICK_MOVE, 2=SWAP, 3=CLONE, 4=THROW, 5=QUICK_CRAFT, 6=PICKUP_ALL
-     * <p>
-     * NMS button mapping for mode 0: 0=LEFT, 1=RIGHT
-     * For mode 1: 0=SHIFT_LEFT, 1=SHIFT_RIGHT
-     */
-    protected ClickType mapClickType(int button, int mode) {
-        switch (mode) {
-            case 0: // PICKUP
-                return button == 0 ? ClickType.LEFT : ClickType.RIGHT;
-            case 1: // QUICK_MOVE
-                return button == 0 ? ClickType.SHIFT_LEFT : ClickType.SHIFT_RIGHT;
-            case 2: // SWAP
-                // button 0-8 maps to number keys 1-9
-                if (button >= 0 && button <= 8) {
-                    return ClickType.NUMBER_KEY;
-                }
-                return ClickType.UNKNOWN;
-            case 3: // CLONE
-                return ClickType.MIDDLE;
-            case 4: // THROW
-                return button == 0 ? ClickType.DROP : ClickType.CONTROL_DROP;
-            case 5: // QUICK_CRAFT (drag)
-                switch (button) {
-                    case 0: return ClickType.LEFT;
-                    case 4: return ClickType.RIGHT;
-                    case 8: return ClickType.MIDDLE;
-                    default: return ClickType.UNKNOWN;
-                }
-            case 6: // PICKUP_ALL
-                return ClickType.WINDOW_BORDER_LEFT;
-            default:
-                return ClickType.UNKNOWN;
-        }
-    }
-
-    // === Getters ===
+    // === Getters / Setters ===
 
     public Player getPlayer() {
         return player;
     }
 
-    public int getWindowId() {
-        return windowId;
-    }
-
     public boolean isOpen() {
         return isOpen;
+    }
+
+    /**
+     * Sets the open state. Used by {@link PacketUIEventListener} when handling close events.
+     *
+     * @param open whether the view is open
+     */
+    public void setOpen(boolean open) {
+        this.isOpen = open;
     }
 
     public String getTitle() {
@@ -422,5 +335,15 @@ public class PacketChestView {
 
     public Map<Integer, PacketButton> getButtons() {
         return buttons;
+    }
+
+    /**
+     * Gets the holder for this view, or null if not yet opened.
+     *
+     * @return the PacketChestViewHolder, or null
+     */
+    @Nullable
+    public PacketChestViewHolder getHolder() {
+        return holder;
     }
 }

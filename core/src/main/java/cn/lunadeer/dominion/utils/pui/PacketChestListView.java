@@ -1,6 +1,5 @@
 package cn.lunadeer.dominion.utils.pui;
 
-import cn.lunadeer.dominion.utils.scui.configuration.ButtonConfiguration;
 import cn.lunadeer.dominion.utils.scui.configuration.ListViewConfiguration;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -12,8 +11,8 @@ import java.util.List;
  * Packet-based chest list view with pagination support.
  * <p>
  * Extends {@link PacketChestView} with list pagination capabilities.
- * Uses NMS packets for zero-flash page transitions — only ContainerSetContentPacket
- * is sent when changing pages (no OpenScreenPacket re-send).
+ * Uses Bukkit's Inventory API for zero-flash page transitions — only inventory items
+ * are updated when changing pages (no re-open).
  * <p>
  * Replaces {@link cn.lunadeer.dominion.utils.scui.ChestListView}.
  */
@@ -26,8 +25,8 @@ public class PacketChestListView extends PacketChestView {
     private boolean layoutSet = false;
     private ListViewConfiguration configCopy;
 
-    public PacketChestListView(@NotNull Player player, int windowId) {
-        super(player, windowId);
+    public PacketChestListView(@NotNull Player player) {
+        super(player);
     }
 
     /**
@@ -90,8 +89,8 @@ public class PacketChestListView extends PacketChestView {
     /**
      * Opens the list view with pagination.
      * <p>
-     * On first call, sends OpenScreenPacket + ContainerSetContentPacket.
-     * On page change (via prev/next buttons), only sends ContainerSetContentPacket
+     * On first call, opens the Bukkit inventory.
+     * On page change (via prev/next buttons), only updates inventory items
      * for zero-flash refresh.
      */
     @Override
@@ -147,7 +146,7 @@ public class PacketChestListView extends PacketChestView {
 
     /**
      * Refreshes the page content with zero-flash.
-     * Re-fills items and pagination buttons, then sends only ContainerSetContentPacket.
+     * Re-fills items and pagination buttons, then updates inventory items.
      */
     private void refreshPage() {
         this.clearCurrentItemButtons();
@@ -186,7 +185,7 @@ public class PacketChestListView extends PacketChestView {
                     }).setLoreArgs(currentPage, totalPages));
         }
 
-        // Send only the content packet (zero-flash)
+        // Send only the item updates (zero-flash)
         refresh();
     }
 
